@@ -199,6 +199,8 @@ void UAVVMGameStatePostEndingComponent::DisablePlayerMovements() const
 
 void UAVVMGameStatePostEndingComponent::Multicast_StartPostEndingFlow(FString PartyProxies) const
 {
+	// TODO @gdemers Validate that the RPC string limit doesnt truncate you FString payload
+	// See void APlayerController::ServerExec(const FString& Msg) Msg.Len() > 128
 	FAVVMNotificationContextArgs ContextArgs;
 	ContextArgs.ChannelTag = TAG_AVVMGAMEPLAY_GAMESTATE_MATCH_POST_ENDING_READY;
 	ContextArgs.Payload = FAVVMNotificationPayload::Make<FAVVMStringPayload>(MoveTemp(PartyProxies));
