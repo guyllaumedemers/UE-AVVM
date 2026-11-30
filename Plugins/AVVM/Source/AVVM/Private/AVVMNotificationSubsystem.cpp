@@ -162,6 +162,15 @@ int32 UAVVMNotificationSubsystem::Static_GetChannelsCount(const UObject* WorldCo
 		return INDEX_NONE;
 	}
 }
+
+void UAVVMNotificationSubsystem::Static_ClearAllObservers(const UObject* WorldContextObject)
+{
+	auto* AVVMNotificationSubsystem = UAVVMNotificationSubsystem::Get(WorldContextObject);
+	if (IsValid(AVVMNotificationSubsystem))
+	{
+		AVVMNotificationSubsystem->ObserversFilteringMechanism.TagToObservers.Reset();
+	}
+}
 #endif
 
 UAVVMNotificationSubsystem::FAVVMObservers::~FAVVMObservers()

@@ -24,6 +24,10 @@
 #include "AbilitySystemComponent.h"
 #include "Engine/StreamableManager.h"
 
+#if !UE_BUILD_SHIPPING
+#include "Misc/AutomationTest.h"
+#endif
+
 #include "AVVMAbilitySystemComponent.generated.h"
 
 class UAttributeSet;
@@ -95,6 +99,9 @@ private:
 	void SetupAbilities(const TArray<UObject*>& Resources);
 	void SetupEffects(const TArray<UObject*>& Resources);
 
+#if WITH_AUTOMATION_TESTS
 	friend class AAVVMAutomatedTestGameplayActor;
+#endif
+	
 	friend class UAVVMAbilityResourceHandlingImpl;
 };

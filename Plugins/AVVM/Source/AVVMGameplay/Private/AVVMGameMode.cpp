@@ -137,12 +137,16 @@ void AAVVMGameMode::Tick(float DeltaSeconds)
 
 bool AAVVMGameMode::IsMatchInProgress() const
 {
-	bool bIsInProgress = Super::IsMatchInProgress();
-	if (ensureAlwaysMsgf(WorldSetting.IsValid(), TEXT("Failed to retrieve proper World Setting type.")))
+	// @gdemers will not be instanced when AAVVMGameMode::PostLogin() gets invoked.
+	if (!WorldSetting.IsValid())
 	{
-		const UAVVMWorldRule* MatchProgressionRule = WorldSetting->GetRule(RuleTagAggregator.MatchProgressTag);
-		bIsInProgress &= (IsValid(MatchProgressionRule) ? MatchProgressionRule->Predicate() : bIsInProgress);
+		return false;
 	}
+
+	bool bIsInProgress = Super::IsMatchInProgress();
+
+	const UAVVMWorldRule* MatchProgressionRule = WorldSetting->GetRule(RuleTagAggregator.MatchProgressTag);
+	bIsInProgress &= (IsValid(MatchProgressionRule) ? MatchProgressionRule->Predicate() : bIsInProgress);
 
 	for (const auto& [Key, Value] : RuntimeGameModeAdditives)
 	{
@@ -193,7 +197,7 @@ bool AAVVMGameMode::ReadyToEndMatch_Implementation()
 bool AAVVMGameMode::HasMatchEnded() const
 {
 	bool bHasEnded = Super::HasMatchEnded();
-	if (ensureAlwaysMsgf(WorldSetting.IsValid(), TEXT("Failed to retrieve proper World Setting type.")))
+	if (bHasEnded && ensureAlwaysMsgf(WorldSetting.IsValid(), TEXT("Failed to retrieve proper World Setting type.")))
 	{
 		const auto* MatchProgressionRule = WorldSetting->GetRule<UAVVMPostMatchEndingRule>(RuleTagAggregator.MatchPostEndTag);
 		bHasEnded &= (IsValid(MatchProgressionRule) ? MatchProgressionRule->Predicate_HasPostMatchEndingCompleted(GetGameState<AAVVMGameState>()) : bHasEnded);

@@ -17,7 +17,7 @@
 //LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 //OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 //SOFTWARE.
-#include "TransactionHistoryComponent.h"
+#include "GameStateTransactionHistoryComponent.h"
 
 #include "AVVMLogger.h"
 #include "TransactionObject.h"
@@ -26,7 +26,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "Net/UnrealNetwork.h"
 
-UTransactionHistoryComponent::UTransactionHistoryComponent(const FObjectInitializer& ObjectInitializer)
+UGameStateTransactionHistoryComponent::UGameStateTransactionHistoryComponent(const FObjectInitializer& ObjectInitializer)
 	: Super(ObjectInitializer)
 {
 	PrimaryComponentTick.bCanEverTick = false;
@@ -38,17 +38,17 @@ UTransactionHistoryComponent::UTransactionHistoryComponent(const FObjectInitiali
 	bReplicateUsingRegisteredSubObjectList = true;
 }
 
-void UTransactionHistoryComponent::GetLifetimeReplicatedProps(TArray<class FLifetimeProperty>& OutLifetimeProps) const
+void UGameStateTransactionHistoryComponent::GetLifetimeReplicatedProps(TArray<class FLifetimeProperty>& OutLifetimeProps) const
 {
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 
 	FDoRepLifetimeParams Params;
 	Params.bIsPushBased = true;
 
-	DOREPLIFETIME_WITH_PARAMS_FAST(UTransactionHistoryComponent, Transactions, Params);
+	DOREPLIFETIME_WITH_PARAMS_FAST(UGameStateTransactionHistoryComponent, Transactions, Params);
 }
 
-void UTransactionHistoryComponent::BeginPlay()
+void UGameStateTransactionHistoryComponent::BeginPlay()
 {
 	Super::BeginPlay();
 
@@ -62,12 +62,12 @@ void UTransactionHistoryComponent::BeginPlay()
 	                Outer,
 	                Outer,
 	                TEXT("Adding %s."),
-	                *GetNameSafe(UTransactionHistoryComponent::StaticClass()));
+	                *GetNameSafe(UGameStateTransactionHistoryComponent::StaticClass()));
 
 	OwningOuter = Outer;
 }
 
-void UTransactionHistoryComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
+void UGameStateTransactionHistoryComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
 	Super::EndPlay(EndPlayReason);
 
@@ -77,58 +77,58 @@ void UTransactionHistoryComponent::EndPlay(const EEndPlayReason::Type EndPlayRea
 	                OwningOuter.Get(),
 	                OwningOuter.Get(),
 	                TEXT("Removing %s."),
-	                *GetNameSafe(UTransactionHistoryComponent::StaticClass()));
+	                *GetNameSafe(UGameStateTransactionHistoryComponent::StaticClass()));
 }
 
-void UTransactionHistoryComponent::Static_CreateAndRecordTransaction(const UObject* WorldContextObject,
+void UGameStateTransactionHistoryComponent::Static_CreateAndRecordTransaction(const UObject* WorldContextObject,
                                                                      FTransactionContextArgs Args)
 {
-	auto* TransactionHistory = UTransactionHistoryComponent::GetActorComponent(WorldContextObject);
+	auto* TransactionHistory = UGameStateTransactionHistoryComponent::GetActorComponent(WorldContextObject);
 	if (IsValid(TransactionHistory))
 	{
 		TransactionHistory->CreateAndRecordTransaction(MoveTemp(Args));
 	}
 }
 
-void UTransactionHistoryComponent::Static_RemoveAllTransactionOfType(const UObject* WorldContextObject,
+void UGameStateTransactionHistoryComponent::Static_RemoveAllTransactionOfType(const UObject* WorldContextObject,
                                                                      const AActor* NewTarget,
                                                                      const ETransactionType NewTransactionType)
 {
-	auto* TransactionHistory = UTransactionHistoryComponent::GetActorComponent(WorldContextObject);
+	auto* TransactionHistory = UGameStateTransactionHistoryComponent::GetActorComponent(WorldContextObject);
 	if (IsValid(TransactionHistory))
 	{
 		TransactionHistory->RemoveAllTransactionOfType(NewTarget, NewTransactionType);
 	}
 }
 
-void UTransactionHistoryComponent::Static_RemoveAllTransactions(const UObject* WorldContextObject,
+void UGameStateTransactionHistoryComponent::Static_RemoveAllTransactions(const UObject* WorldContextObject,
                                                                 const AActor* NewTarget)
 {
-	auto* TransactionHistory = UTransactionHistoryComponent::GetActorComponent(WorldContextObject);
+	auto* TransactionHistory = UGameStateTransactionHistoryComponent::GetActorComponent(WorldContextObject);
 	if (IsValid(TransactionHistory))
 	{
 		TransactionHistory->RemoveAllTransactions(NewTarget);
 	}
 }
 
-TArray<const FTransactionObject*> UTransactionHistoryComponent::Static_GetAllTransactionsOfType(const UObject* WorldContextObject,
+TArray<const FTransactionObject*> UGameStateTransactionHistoryComponent::Static_GetAllTransactionsOfType(const UObject* WorldContextObject,
                                                                                                 const FString& NewTargetId,
                                                                                                 const ETransactionType TransactionType)
 {
-	const auto* TransactionHistory = UTransactionHistoryComponent::GetActorComponent(WorldContextObject);
+	const auto* TransactionHistory = UGameStateTransactionHistoryComponent::GetActorComponent(WorldContextObject);
 	return IsValid(TransactionHistory) ? TransactionHistory->GetAllTransactionsOfType(NewTargetId, TransactionType) : TArray<const FTransactionObject*>{};
 }
 
-TArray<const FTransactionObject*> UTransactionHistoryComponent::Static_GetAllTransactions(const UObject* WorldContextObject,
+TArray<const FTransactionObject*> UGameStateTransactionHistoryComponent::Static_GetAllTransactions(const UObject* WorldContextObject,
                                                                                           const FString& NewTargetId)
 {
-	const auto* TransactionHistory = UTransactionHistoryComponent::GetActorComponent(WorldContextObject);
+	const auto* TransactionHistory = UGameStateTransactionHistoryComponent::GetActorComponent(WorldContextObject);
 	return IsValid(TransactionHistory) ? TransactionHistory->GetAllTransactions(NewTargetId) : TArray<const FTransactionObject*>{};
 }
 
-UTransactionHistoryComponent* UTransactionHistoryComponent::GetActorComponent(const UObject* WorldContextObject)
+UGameStateTransactionHistoryComponent* UGameStateTransactionHistoryComponent::GetActorComponent(const UObject* WorldContextObject)
 {
-	static TWeakObjectPtr<UTransactionHistoryComponent> TransactionHistory = nullptr;
+	static TWeakObjectPtr<UGameStateTransactionHistoryComponent> TransactionHistory = nullptr;
 	if (TransactionHistory.IsValid())
 	{
 		return TransactionHistory.Get();
@@ -137,13 +137,13 @@ UTransactionHistoryComponent* UTransactionHistoryComponent::GetActorComponent(co
 	const AGameStateBase* GameState = UGameplayStatics::GetGameState(WorldContextObject);
 	if (IsValid(GameState))
 	{
-		TransactionHistory = GameState->GetComponentByClass<UTransactionHistoryComponent>();
+		TransactionHistory = GameState->GetComponentByClass<UGameStateTransactionHistoryComponent>();
 	}
 
 	return TransactionHistory.Get();
 }
 
-void UTransactionHistoryComponent::CreateAndRecordTransaction(FTransactionContextArgs&& Args)
+void UGameStateTransactionHistoryComponent::CreateAndRecordTransaction(FTransactionContextArgs&& Args)
 {
 #if WITH_SERVER_CODE
 	if (!Args.Target.IsValid() || !Args.Target->HasAuthority())
@@ -170,7 +170,7 @@ void UTransactionHistoryComponent::CreateAndRecordTransaction(FTransactionContex
 #endif
 }
 
-void UTransactionHistoryComponent::RemoveAllTransactionOfType(const AActor* NewTarget,
+void UGameStateTransactionHistoryComponent::RemoveAllTransactionOfType(const AActor* NewTarget,
                                                               const ETransactionType NewTransactionType)
 {
 #if WITH_SERVER_CODE
@@ -197,7 +197,7 @@ void UTransactionHistoryComponent::RemoveAllTransactionOfType(const AActor* NewT
 #endif
 }
 
-void UTransactionHistoryComponent::RemoveAllTransactions(const AActor* NewTarget)
+void UGameStateTransactionHistoryComponent::RemoveAllTransactions(const AActor* NewTarget)
 {
 #if WITH_SERVER_CODE
 	if (!IsValid(NewTarget) || !NewTarget->HasAuthority())
@@ -222,7 +222,7 @@ void UTransactionHistoryComponent::RemoveAllTransactions(const AActor* NewTarget
 #endif
 }
 
-TArray<const FTransactionObject*> UTransactionHistoryComponent::GetAllTransactionsOfType(const FString& NewTargetId,
+TArray<const FTransactionObject*> UGameStateTransactionHistoryComponent::GetAllTransactionsOfType(const FString& NewTargetId,
                                                                                          const ETransactionType TransactionType) const
 {
 	TArray<const FTransactionObject*> OutResult;
@@ -237,7 +237,7 @@ TArray<const FTransactionObject*> UTransactionHistoryComponent::GetAllTransactio
 	return OutResult;
 }
 
-TArray<const FTransactionObject*> UTransactionHistoryComponent::GetAllTransactions(const FString& NewTargetId) const
+TArray<const FTransactionObject*> UGameStateTransactionHistoryComponent::GetAllTransactions(const FString& NewTargetId) const
 {
 	TArray<const FTransactionObject*> OutResult;
 	for (const auto& TransactionObject : Transactions.TransactionObjects)

@@ -150,6 +150,8 @@ public:
 	                                    const FGameplayTag& ChannelTag);
 
 	static int32 Static_GetChannelsCount(const UObject* WorldContextObject);
+
+	static void Static_ClearAllObservers(const UObject* WorldContextObject);
 #endif
 
 protected:

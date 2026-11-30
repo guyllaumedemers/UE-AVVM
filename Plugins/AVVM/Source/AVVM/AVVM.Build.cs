@@ -28,12 +28,12 @@ public class AVVM : ModuleRules
 		bUseUnity = false;
 		bWarningsAsErrors = true;
 
-		if (Target.bBuildEditor)
+		if (Target.WithAutomationTests)
 		{
-			PrivateDependencyModuleNames.AddRange(
+			PublicDependencyModuleNames.AddRange(
 				new string[]
 				{
-					"UnrealEd",
+					"FunctionalTesting",
 				});
 		}
 

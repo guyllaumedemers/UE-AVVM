@@ -25,6 +25,10 @@
 #include "LoadingProcessInterface.h"
 #include "Components/ActorComponent.h"
 
+#if !UE_BUILD_SHIPPING
+#include "Misc/AutomationTest.h"
+#endif
+
 #include "ActorFenceComponent.generated.h"
 
 class UAVVMReplicatedTagComponent;
@@ -77,5 +81,7 @@ private:
 	// @gdemers WARNING! Cheats Only, should never be used elsewhere!
 	void ForceLowering() const;
 
+#if WITH_AUTOMATION_TESTS
 	friend class UFenceCheatExtension;
+#endif
 };

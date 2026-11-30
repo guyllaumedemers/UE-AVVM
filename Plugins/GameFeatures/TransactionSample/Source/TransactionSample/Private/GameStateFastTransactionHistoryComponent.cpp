@@ -17,7 +17,7 @@
 //LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 //OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 //SOFTWARE.
-#include "FastTransactionHistoryComponent.h"
+#include "GameStateFastTransactionHistoryComponent.h"
 
 #include "AVVMGameState.h"
 #include "AVVMLogger.h"
@@ -27,6 +27,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "Net/UnrealNetwork.h"
 #include "Payloads/AVVMPrimitivePayloads.h"
+#include "Tags/AVVMGameplayTags.h"
 
 bool FClientFastTransactionDecompilation::operator==(const FClientFastTransactionDecompilation& Rhs) const
 {
@@ -34,7 +35,7 @@ bool FClientFastTransactionDecompilation::operator==(const FClientFastTransactio
 			(ArrayIndex == Rhs.ArrayIndex);
 }
 
-UFastTransactionHistoryComponent::UFastTransactionHistoryComponent(const FObjectInitializer& ObjectInitializer)
+UGameStateFastTransactionHistoryComponent::UGameStateFastTransactionHistoryComponent(const FObjectInitializer& ObjectInitializer)
 	: Super(ObjectInitializer)
 {
 	PrimaryComponentTick.bCanEverTick = false;
@@ -46,18 +47,18 @@ UFastTransactionHistoryComponent::UFastTransactionHistoryComponent(const FObject
 	bReplicateUsingRegisteredSubObjectList = true;
 }
 
-void UFastTransactionHistoryComponent::GetLifetimeReplicatedProps(TArray<class FLifetimeProperty>& OutLifetimeProps) const
+void UGameStateFastTransactionHistoryComponent::GetLifetimeReplicatedProps(TArray<class FLifetimeProperty>& OutLifetimeProps) const
 {
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 
 	FDoRepLifetimeParams Params;
 	Params.bIsPushBased = true;
 
-	DOREPLIFETIME_WITH_PARAMS_FAST(UFastTransactionHistoryComponent, PerPlayerTransactions, Params)
-	DOREPLIFETIME_WITH_PARAMS_FAST(UFastTransactionHistoryComponent, ClientDecompilation, Params);
+	DOREPLIFETIME_WITH_PARAMS_FAST(UGameStateFastTransactionHistoryComponent, PerPlayerTransactions, Params)
+	DOREPLIFETIME_WITH_PARAMS_FAST(UGameStateFastTransactionHistoryComponent, ClientDecompilation, Params);
 }
 
-void UFastTransactionHistoryComponent::BeginPlay()
+void UGameStateFastTransactionHistoryComponent::BeginPlay()
 {
 	Super::BeginPlay();
 
@@ -71,27 +72,27 @@ void UFastTransactionHistoryComponent::BeginPlay()
 	                Outer,
 	                Outer,
 	                TEXT("Adding %s."),
-	                *GetNameSafe(UFastTransactionHistoryComponent::StaticClass()));
+	                *GetNameSafe(UGameStateFastTransactionHistoryComponent::StaticClass()));
 	
 	OwningOuter = Outer;
 
-	Outer->GetOnPlayerArrayResized().AddUObject(this, &UFastTransactionHistoryComponent::OnPlayerArrayResized);
-	for (const auto& PlayerState : Outer->PlayerArray)
+	FAVVMOnChannelNotifiedSingleCastDelegate Callback;
+	Callback.BindDynamic(this, &UGameStateFastTransactionHistoryComponent::OnPlayerStateAddedOrRemoved);
+
+	FAVVMObserverContextArgs ContextArgs;
+	ContextArgs.ChannelTag = TAG_AVVMGAMEPLAY_GAMESTATE_ONPLAYERSTATE_ADDED_OR_REMOVED;
+	ContextArgs.Callback = Callback;
+	UAVVMNotificationSubsystem::Static_RegisterObserver(this, ContextArgs);
+
+	for (const auto& NewPlayerState : Outer->PlayerArray)
 	{
-		OnPlayerArrayResized(Cast<AAVVMPlayerState>(PlayerState), true);
+		OnPlayerStateAddedOrRemoved(FAVVMNotificationPayload::Make<FAVVMPlayerStatePayload>(NewPlayerState, true));
 	}
 }
 
-void UFastTransactionHistoryComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
+void UGameStateFastTransactionHistoryComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
 	Super::EndPlay(EndPlayReason);
-
-	// @gdemers const_cast here so we prevent any edit to the cached outer at runtime.
-	auto* Outer = const_cast<AAVVMGameState*>(OwningOuter.Get());
-	if (IsValid(Outer))
-	{
-		Outer->GetOnPlayerArrayResized().RemoveAll(this);
-	}
 
 	PerPlayerTransactions.Reset();
 
@@ -99,17 +100,21 @@ void UFastTransactionHistoryComponent::EndPlay(const EEndPlayReason::Type EndPla
 	                OwningOuter.Get(),
 	                OwningOuter.Get(),
 	                TEXT("Removing %s."),
-	                *GetNameSafe(UFastTransactionHistoryComponent::StaticClass()));
+	                *GetNameSafe(UGameStateFastTransactionHistoryComponent::StaticClass()));
+
+	FAVVMObserverContextArgs ContextArgs;
+	ContextArgs.ChannelTag = TAG_AVVMGAMEPLAY_GAMESTATE_ONPLAYERSTATE_ADDED_OR_REMOVED;
+	UAVVMNotificationSubsystem::Static_UnregisterObserver(this, ContextArgs);
 }
 
-const TArray<FAVVMGameplayTagStackObjectFastArray>& UFastTransactionHistoryComponent::Static_GetFastTransactionObjects(const UObject* WorldContextObject)
+const TArray<FAVVMGameplayTagStackObjectFastArray>& UGameStateFastTransactionHistoryComponent::Static_GetFastTransactionObjects(const UObject* WorldContextObject)
 {
 	static const TArray<FAVVMGameplayTagStackObjectFastArray> Empty{};
-	const auto* FastTransactionHistory = UFastTransactionHistoryComponent::GetActorComponent(WorldContextObject);
+	const auto* FastTransactionHistory = UGameStateFastTransactionHistoryComponent::GetActorComponent(WorldContextObject);
 	return IsValid(FastTransactionHistory) ? FastTransactionHistory->GetFastTransactionObjects() : Empty;
 }
 
-FAVVMGameplayTagStackObjectFastArray UFastTransactionHistoryComponent::Static_GetFastLookupFromPlayerState(const UObject* WorldContextObject,
+FAVVMGameplayTagStackObjectFastArray UGameStateFastTransactionHistoryComponent::Static_GetFastLookupFromPlayerState(const UObject* WorldContextObject,
                                                                                                            const AAVVMPlayerState* PlayerState)
 {
 	static const FAVVMGameplayTagStackObjectFastArray Empty{};
@@ -117,7 +122,7 @@ FAVVMGameplayTagStackObjectFastArray UFastTransactionHistoryComponent::Static_Ge
 	return (Result != nullptr) ? *Result : Empty;
 }
 
-FAVVMGameplayTagStackObject UFastTransactionHistoryComponent::Static_GetFastLookupTagStateFromPlayerState(const UObject* WorldContextObject,
+FAVVMGameplayTagStackObject UGameStateFastTransactionHistoryComponent::Static_GetFastLookupTagStateFromPlayerState(const UObject* WorldContextObject,
                                                                                                           const AAVVMPlayerState* PlayerState,
                                                                                                           const FGameplayTag& Tag)
 {
@@ -126,34 +131,34 @@ FAVVMGameplayTagStackObject UFastTransactionHistoryComponent::Static_GetFastLook
 	return (Result != nullptr) ? *Result : Empty;
 }
 
-const FAVVMGameplayTagStackObjectFastArray* UFastTransactionHistoryComponent::Static_GetFastLookup(const UObject* WorldContextObject,
+const FAVVMGameplayTagStackObjectFastArray* UGameStateFastTransactionHistoryComponent::Static_GetFastLookup(const UObject* WorldContextObject,
                                                                                                    const FUniqueNetIdRepl& UniqueNetId)
 {
-	const auto* FastTransactionHistory = UFastTransactionHistoryComponent::GetActorComponent(WorldContextObject);
+	const auto* FastTransactionHistory = UGameStateFastTransactionHistoryComponent::GetActorComponent(WorldContextObject);
 	return IsValid(FastTransactionHistory) ? FastTransactionHistory->GetFastLookup(UniqueNetId) : nullptr;
 }
 
-const FAVVMGameplayTagStackObject* UFastTransactionHistoryComponent::Static_GetFastLookupTag(const UObject* WorldContextObject,
+const FAVVMGameplayTagStackObject* UGameStateFastTransactionHistoryComponent::Static_GetFastLookupTag(const UObject* WorldContextObject,
                                                                                              const FUniqueNetIdRepl& UniqueNetId,
                                                                                              const FGameplayTag& Tag)
 {
-	const auto* FastTransactionHistory = UFastTransactionHistoryComponent::GetActorComponent(WorldContextObject);
+	const auto* FastTransactionHistory = UGameStateFastTransactionHistoryComponent::GetActorComponent(WorldContextObject);
 	return IsValid(FastTransactionHistory) ? FastTransactionHistory->GetFastLookupTag(UniqueNetId, Tag) : nullptr;
 }
 
-int32 UFastTransactionHistoryComponent::Static_ModifyTransaction(const UObject* WorldContextObject,
+int32 UGameStateFastTransactionHistoryComponent::Static_ModifyTransaction(const UObject* WorldContextObject,
                                                                  const FUniqueNetIdRepl& PlayerUniqueId,
                                                                  const FGameplayTag& Tag,
                                                                  const int32 DeltaValue,
                                                                  const bool bHasAuthority)
 {
-	auto* FastTransactionHistory = UFastTransactionHistoryComponent::GetActorComponent(WorldContextObject);
+	auto* FastTransactionHistory = UGameStateFastTransactionHistoryComponent::GetActorComponent(WorldContextObject);
 	return IsValid(FastTransactionHistory) ? FastTransactionHistory->ModifyTransaction(PlayerUniqueId, Tag, DeltaValue, bHasAuthority) : INDEX_NONE;
 }
 
-UFastTransactionHistoryComponent* UFastTransactionHistoryComponent::GetActorComponent(const UObject* WorldContextObject)
+UGameStateFastTransactionHistoryComponent* UGameStateFastTransactionHistoryComponent::GetActorComponent(const UObject* WorldContextObject)
 {
-	static TWeakObjectPtr<UFastTransactionHistoryComponent> TransactionHistory = nullptr;
+	static TWeakObjectPtr<UGameStateFastTransactionHistoryComponent> TransactionHistory = nullptr;
 	if (TransactionHistory.IsValid())
 	{
 		return TransactionHistory.Get();
@@ -162,23 +167,23 @@ UFastTransactionHistoryComponent* UFastTransactionHistoryComponent::GetActorComp
 	const AGameStateBase* GameState = UGameplayStatics::GetGameState(WorldContextObject);
 	if (IsValid(GameState))
 	{
-		TransactionHistory = GameState->GetComponentByClass<UFastTransactionHistoryComponent>();
+		TransactionHistory = GameState->GetComponentByClass<UGameStateFastTransactionHistoryComponent>();
 	}
 
 	return TransactionHistory.Get();
 }
 
-const TArray<FAVVMGameplayTagStackObjectFastArray>& UFastTransactionHistoryComponent::GetFastTransactionObjects() const
+const TArray<FAVVMGameplayTagStackObjectFastArray>& UGameStateFastTransactionHistoryComponent::GetFastTransactionObjects() const
 {
 	return PerPlayerTransactions;
 }
 
-const FAVVMGameplayTagStackObjectFastArray* UFastTransactionHistoryComponent::GetFastLookup(const FUniqueNetIdRepl& UniqueNetId) const
+const FAVVMGameplayTagStackObjectFastArray* UGameStateFastTransactionHistoryComponent::GetFastLookup(const FUniqueNetIdRepl& UniqueNetId) const
 {
 	return FastLookup.Contains(UniqueNetId) ? *FastLookup.Find(UniqueNetId) : nullptr;
 }
 
-const FAVVMGameplayTagStackObject* UFastTransactionHistoryComponent::GetFastLookupTag(const FUniqueNetIdRepl& UniqueNetId, const FGameplayTag& Tag) const
+const FAVVMGameplayTagStackObject* UGameStateFastTransactionHistoryComponent::GetFastLookupTag(const FUniqueNetIdRepl& UniqueNetId, const FGameplayTag& Tag) const
 {
 	if (FastLookup.Contains(UniqueNetId))
 	{
@@ -191,7 +196,7 @@ const FAVVMGameplayTagStackObject* UFastTransactionHistoryComponent::GetFastLook
 	}
 }
 
-int32 UFastTransactionHistoryComponent::ModifyTransaction(const FUniqueNetIdRepl& PlayerUniqueId,
+int32 UGameStateFastTransactionHistoryComponent::ModifyTransaction(const FUniqueNetIdRepl& PlayerUniqueId,
                                                           const FGameplayTag& Tag,
                                                           const int32 DeltaValue,
                                                           const bool bHasAuthority)
@@ -205,10 +210,10 @@ int32 UFastTransactionHistoryComponent::ModifyTransaction(const FUniqueNetIdRepl
 	FAVVMGameplayTagStackObjectFastArray** SearchResult = FastLookup.Find(PlayerUniqueId);
 	if ((SearchResult == nullptr) && bHasAuthority)
 	{
-		MARK_PROPERTY_DIRTY_FROM_NAME(UFastTransactionHistoryComponent, PerPlayerTransactions, this);
+		MARK_PROPERTY_DIRTY_FROM_NAME(UGameStateFastTransactionHistoryComponent, PerPlayerTransactions, this);
 		auto& Value = PerPlayerTransactions.Add_GetRef(FAVVMGameplayTagStackObjectFastArray{});
 
-		MARK_PROPERTY_DIRTY_FROM_NAME(UFastTransactionHistoryComponent, ClientDecompilation, this);
+		MARK_PROPERTY_DIRTY_FROM_NAME(UGameStateFastTransactionHistoryComponent, ClientDecompilation, this);
 		auto& DecompValue = ClientDecompilation.Add_GetRef(FClientFastTransactionDecompilation{PlayerUniqueId, PerPlayerTransactions.Num() - 1});
 
 		if (Tag.IsValid())
@@ -231,7 +236,7 @@ int32 UFastTransactionHistoryComponent::ModifyTransaction(const FUniqueNetIdRepl
 	{
 		if (bHasAuthority)
 		{
-			MARK_PROPERTY_DIRTY_FROM_NAME(UFastTransactionHistoryComponent, PerPlayerTransactions, this);
+			MARK_PROPERTY_DIRTY_FROM_NAME(UGameStateFastTransactionHistoryComponent, PerPlayerTransactions, this);
 		}
 
 		return (*SearchResult)->Modify(Tag, DeltaValue, bHasAuthority);
@@ -240,9 +245,16 @@ int32 UFastTransactionHistoryComponent::ModifyTransaction(const FUniqueNetIdRepl
 	return DeltaValue;
 }
 
-void UFastTransactionHistoryComponent::OnPlayerArrayResized(AAVVMPlayerState* NewPlayerState,
-                                                            const bool bExpanded)
+void UGameStateFastTransactionHistoryComponent::OnPlayerStateAddedOrRemoved(const TInstancedStruct<FAVVMNotificationPayload>& NewPayload)
 {
+	const auto* Payload = NewPayload.GetPtr<FAVVMPlayerStatePayload>();
+	if (!ensureAlwaysMsgf(Payload != nullptr,
+	                      TEXT("Payload couldnt be casted to FAVVMPlayerStatePayload type")))
+	{
+		return;
+	}
+
+	auto* NewPlayerState = const_cast<AAVVMPlayerState*>(Cast<AAVVMPlayerState>(Payload->PlayerState.Get()));
 	if (!ensureAlwaysMsgf(IsValid(NewPlayerState),
 	                      TEXT("Failed to access PlayerState.")))
 	{
@@ -252,11 +264,11 @@ void UFastTransactionHistoryComponent::OnPlayerArrayResized(AAVVMPlayerState* Ne
 	const auto UniqueNetIdRef = NewPlayerState->GetUniqueId();
 	if (!UniqueNetIdRef.IsValid() && !NewPlayerState->GetOnSetPlayerUniqueNetIdDelegate().IsBoundToObject(this))
 	{
-		NewPlayerState->GetOnSetPlayerUniqueNetIdDelegate().AddUObject(this, &UFastTransactionHistoryComponent::OnPlayerUniqueNetIdReady);
+		NewPlayerState->GetOnSetPlayerUniqueNetIdDelegate().AddUObject(this, &UGameStateFastTransactionHistoryComponent::OnPlayerUniqueNetIdReady);
 		return;
 	}
 
-	if (bExpanded)
+	if (Payload->bWasAddedOrRemoved)
 	{
 		OnPlayerUniqueNetIdReady(UniqueNetIdRef);
 	}
@@ -266,7 +278,7 @@ void UFastTransactionHistoryComponent::OnPlayerArrayResized(AAVVMPlayerState* Ne
 	}
 }
 
-void UFastTransactionHistoryComponent::OnPlayerUniqueNetIdReady(const FUniqueNetIdRepl& UniqueNetIdRepl)
+void UGameStateFastTransactionHistoryComponent::OnPlayerUniqueNetIdReady(const FUniqueNetIdRepl& UniqueNetIdRepl)
 {
 	if (!ensureAlwaysMsgf(UniqueNetIdRepl.IsValid(),
 	                      TEXT("Attempting to access UniqueNetId while waiting for its initialization.")))
@@ -280,7 +292,7 @@ void UFastTransactionHistoryComponent::OnPlayerUniqueNetIdReady(const FUniqueNet
 	                  (GetOwnerRole() == ROLE_Authority));
 }
 
-void UFastTransactionHistoryComponent::OnPlayerUniqueNetIdLeaving(const FUniqueNetIdRepl& UniqueNetIdRepl)
+void UGameStateFastTransactionHistoryComponent::OnPlayerUniqueNetIdLeaving(const FUniqueNetIdRepl& UniqueNetIdRepl)
 {
 	auto* SearchResult = FastLookup.Find(UniqueNetIdRepl);
 	if (!ensureAlwaysMsgf(SearchResult != nullptr,
@@ -299,15 +311,15 @@ void UFastTransactionHistoryComponent::OnPlayerUniqueNetIdLeaving(const FUniqueN
 	const int32 DecompRemovalIndex = ClientDecompilation.IndexOfByKey(**DecompValue);
 	if (ensureAlwaysMsgf(DecompRemovalIndex != INDEX_NONE, TEXT("Failed to access Decomp Array Index.")))
 	{
-		MARK_PROPERTY_DIRTY_FROM_NAME(UFastTransactionHistoryComponent, ClientDecompilation, this);
+		MARK_PROPERTY_DIRTY_FROM_NAME(UGameStateFastTransactionHistoryComponent, ClientDecompilation, this);
 		ClientDecompilation.RemoveAtSwap(DecompRemovalIndex);
 	}
 
-	MARK_PROPERTY_DIRTY_FROM_NAME(UFastTransactionHistoryComponent, PerPlayerTransactions, this);
+	MARK_PROPERTY_DIRTY_FROM_NAME(UGameStateFastTransactionHistoryComponent, PerPlayerTransactions, this);
 	const int32 PlayerTransactionArrayIndex = (*DecompValue)->ArrayIndex;
 	if (ensureAlwaysMsgf(PlayerTransactionArrayIndex != INDEX_NONE, TEXT("Failed to access Player Transaction Array Index.")))
 	{
-		MARK_PROPERTY_DIRTY_FROM_NAME(UFastTransactionHistoryComponent, PerPlayerTransactions, this);
+		MARK_PROPERTY_DIRTY_FROM_NAME(UGameStateFastTransactionHistoryComponent, PerPlayerTransactions, this);
 		PerPlayerTransactions.RemoveAtSwap(PlayerTransactionArrayIndex);
 	}
 
@@ -315,23 +327,23 @@ void UFastTransactionHistoryComponent::OnPlayerUniqueNetIdLeaving(const FUniqueN
 	FastLookup.Remove(UniqueNetIdRepl);
 }
 
-void UFastTransactionHistoryComponent::OnRep_OnPerPlayerTransactionsResize()
+void UGameStateFastTransactionHistoryComponent::OnRep_OnPerPlayerTransactionsResize()
 {
 	for (auto& FastTransactionObject : PerPlayerTransactions)
 	{
 		if (!FastTransactionObject.OnGameplayTagStackObjectChanged.IsBoundToObject(this))
 		{
-			FastTransactionObject.OnGameplayTagStackObjectChanged.AddUObject(this, &UFastTransactionHistoryComponent::OnGameplayTagStackObjectChanged);
+			FastTransactionObject.OnGameplayTagStackObjectChanged.AddUObject(this, &UGameStateFastTransactionHistoryComponent::OnGameplayTagStackObjectChanged);
 		}
 
 		if (!FastTransactionObject.OnGameplayTagStackObjectRemoved.IsBoundToObject(this))
 		{
-			FastTransactionObject.OnGameplayTagStackObjectRemoved.AddUObject(this, &UFastTransactionHistoryComponent::OnGameplayTagStackObjectRemoved);
+			FastTransactionObject.OnGameplayTagStackObjectRemoved.AddUObject(this, &UGameStateFastTransactionHistoryComponent::OnGameplayTagStackObjectRemoved);
 		}
 	}
 }
 
-void UFastTransactionHistoryComponent::OnRep_OnClientDecompilationModified()
+void UGameStateFastTransactionHistoryComponent::OnRep_OnClientDecompilationModified()
 {
 	for (const auto& DecompiledTransaction : ClientDecompilation)
 	{
@@ -344,7 +356,7 @@ void UFastTransactionHistoryComponent::OnRep_OnClientDecompilationModified()
 	}
 }
 
-void UFastTransactionHistoryComponent::OnGameplayTagStackObjectChanged(const FAVVMGameplayTagStackObjectFastArray* FastArray,
+void UGameStateFastTransactionHistoryComponent::OnGameplayTagStackObjectChanged(const FAVVMGameplayTagStackObjectFastArray* FastArray,
                                                                        const FGameplayTag& Tag,
                                                                        const int32 NewValue) const
 {
@@ -362,7 +374,7 @@ void UFastTransactionHistoryComponent::OnGameplayTagStackObjectChanged(const FAV
 	UAVVMNotificationSubsystem::Static_BroadcastChannel(this, ContextArgs);
 }
 
-void UFastTransactionHistoryComponent::OnGameplayTagStackObjectRemoved(const FAVVMGameplayTagStackObjectFastArray* FastArray,
+void UGameStateFastTransactionHistoryComponent::OnGameplayTagStackObjectRemoved(const FAVVMGameplayTagStackObjectFastArray* FastArray,
                                                                        const FGameplayTag& Tag) const
 {
 	const auto* const* DecompValue = ReverseFastLookup.Find(FastArray);

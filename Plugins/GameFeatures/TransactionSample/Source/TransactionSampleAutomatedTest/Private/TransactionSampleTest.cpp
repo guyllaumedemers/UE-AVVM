@@ -21,8 +21,8 @@
 
 #include "AutomatedTestGameState.h"
 #include "AutomatedTestTransactionActor.h"
-#include "FastTransactionHistoryComponent.h"
-#include "TransactionHistoryComponent.h"
+#include "GameStateFastTransactionHistoryComponent.h"
+#include "GameStateTransactionHistoryComponent.h"
 #include "TransactionTestTags.h"
 #include "GameFramework/GameStateBase.h"
 #include "GameFramework/PlayerState.h"
@@ -48,14 +48,14 @@ bool TransactionSampleTest::RunTest(const FString& Parameters)
 	AGameStateBase* GameState = World->GetGameState();
 	UTEST_NOT_NULL("AGameStateBase.", GameState)
 
-	auto* TestComponent = GameState->GetComponentByClass<UTransactionHistoryComponent>();
+	auto* TestComponent = GameState->GetComponentByClass<UGameStateTransactionHistoryComponent>();
 	if (!IsValid(TestComponent))
 	{
-		auto* NewComponent = GameState->AddComponentByClass(UTransactionHistoryComponent::StaticClass(), false, FTransform::Identity, false);
-		TestComponent = Cast<UTransactionHistoryComponent>(NewComponent);
+		auto* NewComponent = GameState->AddComponentByClass(UGameStateTransactionHistoryComponent::StaticClass(), false, FTransform::Identity, false);
+		TestComponent = Cast<UGameStateTransactionHistoryComponent>(NewComponent);
 	}
 
-	UTEST_NOT_NULL("UTransactionHistoryComponent.", TestComponent)
+	UTEST_NOT_NULL("UGameStateTransactionHistoryComponent.", TestComponent)
 
 	const auto* TestActor = World->SpawnActor<AAutomatedTestTransactionActor>();
 	UTEST_NOT_NULL("AAutomatedTestTransactionActor.", TestActor)
@@ -80,14 +80,14 @@ bool TransactionSampleTest::RunTest(const FString& Parameters)
 	Args_A.Target = TestActor;
 	Args_A.TransactionType = ETransactionType::Kill;
 	Args_A.Payload = PolymorphicPayload->JsonPayload;
-	UTransactionHistoryComponent::Static_CreateAndRecordTransaction(World, Args_A);
+	UGameStateTransactionHistoryComponent::Static_CreateAndRecordTransaction(World, Args_A);
 
 	FTransactionContextArgs Args_B;
 	Args_B.Instigator = nullptr;
 	Args_B.Target = TestActor;
 	Args_B.TransactionType = ETransactionType::Killstreak;
 	Args_B.Payload = PolymorphicPayload->JsonPayload;
-	UTransactionHistoryComponent::Static_CreateAndRecordTransaction(World, Args_B);
+	UGameStateTransactionHistoryComponent::Static_CreateAndRecordTransaction(World, Args_B);
 
 	// @gdemers increment existing entry.
 	FTransactionContextArgs Args_C;
@@ -95,26 +95,26 @@ bool TransactionSampleTest::RunTest(const FString& Parameters)
 	Args_C.Target = TestActor;
 	Args_C.TransactionType = ETransactionType::Kill;
 	Args_C.Payload = PolymorphicPayload->JsonPayload;
-	UTransactionHistoryComponent::Static_CreateAndRecordTransaction(World, Args_C);
+	UGameStateTransactionHistoryComponent::Static_CreateAndRecordTransaction(World, Args_C);
 
-	TArray<const FTransactionObject*> OutResult_A = UTransactionHistoryComponent::Static_GetAllTransactionsOfType(World, TestActorUniqueId, ETransactionType::Kill);
+	TArray<const FTransactionObject*> OutResult_A = UGameStateTransactionHistoryComponent::Static_GetAllTransactionsOfType(World, TestActorUniqueId, ETransactionType::Kill);
 	UTEST_EQUAL("Post-Addition, ETransactionType::Kill Count.", OutResult_A.Num(), 2)
 
 	int32 OutResult = 0;
-	UTransactionHistoryComponent::Static_GetAggregatedValues<int32>(World, TestActorUniqueId, ETransactionType::Kill, OutResult);
+	UGameStateTransactionHistoryComponent::Static_GetAggregatedValues<int32>(World, TestActorUniqueId, ETransactionType::Kill, OutResult);
 	UTEST_EQUAL("Aggregate values, ETransactionType::Kill Total Value.", OutResult, 2)
 
-	TArray<const FTransactionObject*> OutResult_B = UTransactionHistoryComponent::Static_GetAllTransactions(World, TestActorUniqueId);
+	TArray<const FTransactionObject*> OutResult_B = UGameStateTransactionHistoryComponent::Static_GetAllTransactions(World, TestActorUniqueId);
 	UTEST_EQUAL("Post-Addition, All Transaction Count.", OutResult_B.Num(), 3)
 
-	UTransactionHistoryComponent::Static_RemoveAllTransactionOfType(World, TestActor, ETransactionType::Killstreak);
+	UGameStateTransactionHistoryComponent::Static_RemoveAllTransactionOfType(World, TestActor, ETransactionType::Killstreak);
 
-	TArray<const FTransactionObject*> OutResult_C = UTransactionHistoryComponent::Static_GetAllTransactionsOfType(World, TestActorUniqueId, ETransactionType::Killstreak);
+	TArray<const FTransactionObject*> OutResult_C = UGameStateTransactionHistoryComponent::Static_GetAllTransactionsOfType(World, TestActorUniqueId, ETransactionType::Killstreak);
 	UTEST_EQUAL("Post-Removal, ETransactionType::Killstreak Count.", OutResult_C.Num(), 0)
 
-	UTransactionHistoryComponent::Static_RemoveAllTransactions(World, TestActor);
+	UGameStateTransactionHistoryComponent::Static_RemoveAllTransactions(World, TestActor);
 
-	TArray<const FTransactionObject*> OutResult_D = UTransactionHistoryComponent::Static_GetAllTransactions(World, TestActorUniqueId);
+	TArray<const FTransactionObject*> OutResult_D = UGameStateTransactionHistoryComponent::Static_GetAllTransactions(World, TestActorUniqueId);
 	UTEST_EQUAL("Post-Removal, All Transaction Count.", OutResult_D.Num(), 0)
 
 	// @gdemers cleanup.
@@ -184,10 +184,10 @@ bool FastTransactionObjectTest::RunTest(const FString& Parameters)
 	auto* ClientGameState = Cast<ATransactionNetTestReplicatedGameState>(IsValid(ClientWorld) ? ClientWorld->GetGameState() : nullptr);
 	UTEST_NOT_NULL(TEXT("Expect a valid Client GameState"), ClientGameState);
 
-	UFastTransactionHistoryComponent::Static_ModifyTransaction(ServerWorld, ServerPlayerState->GetUniqueId(), TAG_TRANSACTIONSAMPLE_TEST_STAT_PLAYER, 2, true);
+	UGameStateFastTransactionHistoryComponent::Static_ModifyTransaction(ServerWorld, ServerPlayerState->GetUniqueId(), TAG_TRANSACTIONSAMPLE_TEST_STAT_PLAYER, 2, true);
 	const bool bUpdatedOnClient = TestWorlds.TickAllUntil([&]()
 	                                                      {
-		                                                      const auto* Value = UFastTransactionHistoryComponent::Static_GetFastLookupTag(ClientPlayerState, ClientPlayerState->GetUniqueId(), TAG_TRANSACTIONSAMPLE_TEST_STAT_PLAYER);
+		                                                      const auto* Value = UGameStateFastTransactionHistoryComponent::Static_GetFastLookupTag(ClientPlayerState, ClientPlayerState->GetUniqueId(), TAG_TRANSACTIONSAMPLE_TEST_STAT_PLAYER);
 		                                                      return (Value != nullptr) ? ((Value->ReplicatedStackCount == Value->PredictedStackCount) && (Value->PredictedStackCount != INDEX_NONE)) : false;
 	                                                      },
 	                                                      TestWorlds.GetTickDeltaSeconds(),
@@ -195,7 +195,7 @@ bool FastTransactionObjectTest::RunTest(const FString& Parameters)
 
 	UTEST_TRUE(TEXT("Updated GameplayTagStack property should replicate to client"), bUpdatedOnClient);
 
-	const auto* TagStack = UFastTransactionHistoryComponent::Static_GetFastLookupTag(ClientPlayerState, ClientPlayerState->GetUniqueId(), TAG_TRANSACTIONSAMPLE_TEST_STAT_PLAYER);
+	const auto* TagStack = UGameStateFastTransactionHistoryComponent::Static_GetFastLookupTag(ClientPlayerState, ClientPlayerState->GetUniqueId(), TAG_TRANSACTIONSAMPLE_TEST_STAT_PLAYER);
 	UTEST_NOT_NULL(TEXT("Client GameplayTagStack should retrieve valid tag entry using fast lookup"), TagStack);
 	UTEST_EQUAL(TEXT("Client GameplayTagStack Replicated Value should equal 2"), TagStack->ReplicatedStackCount, 2);
 	UTEST_EQUAL(TEXT("Client GameplayTagStack Predicted Value should equal the Replicated Value"), TagStack->PredictedStackCount, TagStack->ReplicatedStackCount);

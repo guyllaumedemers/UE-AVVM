@@ -20,8 +20,9 @@
 #include "AutomatedTestGameState.h"
 
 #include "AVVMPlayerState.h"
-#include "FastTransactionHistoryComponent.h"
+#include "GameStateFastTransactionHistoryComponent.h"
 #include "Net/UnrealNetwork.h"
+#include "Tags/AVVMGameplayTags.h"
 
 ATransactionNetTestGameMode::ATransactionNetTestGameMode(const FObjectInitializer& ObjectInitializer)
 	: Super(ObjectInitializer)
@@ -33,6 +34,6 @@ ATransactionNetTestGameMode::ATransactionNetTestGameMode(const FObjectInitialize
 ATransactionNetTestReplicatedGameState::ATransactionNetTestReplicatedGameState(const FObjectInitializer& ObjectInitializer)
 	: Super(ObjectInitializer)
 {
-	FastTransactionHistoryComponent = CreateDefaultSubobject<UFastTransactionHistoryComponent>(TEXT("FastTransactionHistoryComponent"));
+	FastTransactionHistoryComponent = CreateDefaultSubobject<UGameStateFastTransactionHistoryComponent>(TEXT("FastTransactionHistoryComponent"));
 	SetReplicates(true);
 }

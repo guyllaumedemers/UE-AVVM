@@ -24,8 +24,9 @@
 #include "AVVMGameplayTagStackObject.h"
 #include "Components/ActorComponent.h"
 #include "GameFramework/OnlineReplStructs.h"
+#include "StructUtils/InstancedStruct.h"
 
-#include "FastTransactionHistoryComponent.generated.h"
+#include "GameStateFastTransactionHistoryComponent.generated.h"
 
 class AAVVMGameState;
 class AAVVMPlayerState;
@@ -53,17 +54,17 @@ struct TRANSACTIONSAMPLE_API FClientFastTransactionDecompilation
 /**
  *	Class description:
  *
- *	UFastTransactionHistoryComponent is a component system that capture gameplay statistics tied to player state in-play.
+ *	UGameStateFastTransactionHistoryComponent is a component system that capture gameplay statistics tied to player state in-play.
  *	
  *	Note : Use this system for transient statistics with simple payload. example : Scoreboard.
  */
 UCLASS(ClassGroup=("Transaction"), Blueprintable, meta=(BlueprintSpawnableComponent))
-class TRANSACTIONSAMPLE_API UFastTransactionHistoryComponent : public UActorComponent
+class TRANSACTIONSAMPLE_API UGameStateFastTransactionHistoryComponent : public UActorComponent
 {
 	GENERATED_BODY()
 
 public:
-	UFastTransactionHistoryComponent(const FObjectInitializer& ObjectInitializer);
+	UGameStateFastTransactionHistoryComponent(const FObjectInitializer& ObjectInitializer);
 	virtual void GetLifetimeReplicatedProps(TArray<class FLifetimeProperty>& OutLifetimeProps) const override;
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
@@ -95,7 +96,7 @@ public:
 	                                      const bool bHasAuthority);
 
 protected:
-	static UFastTransactionHistoryComponent* GetActorComponent(const UObject* WorldContextObject);
+	static UGameStateFastTransactionHistoryComponent* GetActorComponent(const UObject* WorldContextObject);
 	const TArray<FAVVMGameplayTagStackObjectFastArray>& GetFastTransactionObjects() const;
 	const FAVVMGameplayTagStackObjectFastArray* GetFastLookup(const FUniqueNetIdRepl& UniqueNetId) const;
 	const FAVVMGameplayTagStackObject* GetFastLookupTag(const FUniqueNetIdRepl& UniqueNetId, const FGameplayTag& Tag) const;
@@ -105,9 +106,8 @@ protected:
 	                        const int32 DeltaValue/* +/- */,
 	                        const bool bHasAuthority);
 
-	UFUNCTION()
-	void OnPlayerArrayResized(AAVVMPlayerState* NewPlayerState,
-	                          const bool bExpanded);
+	UFUNCTION(CallInEditor)
+	void OnPlayerStateAddedOrRemoved(const TInstancedStruct<FAVVMNotificationPayload>& NewPayload);
 
 	UFUNCTION()
 	void OnPlayerUniqueNetIdReady(const FUniqueNetIdRepl& UniqueNetIdRepl);

@@ -26,7 +26,7 @@
 #include "Payloads/AVVMComplexPayloads.h"
 #include "StructUtils/InstancedStruct.h"
 
-#include "TransactionHistoryComponent.generated.h"
+#include "GameStateTransactionHistoryComponent.generated.h"
 
 class AGameStateBase;
 enum class ETransactionType : uint8;
@@ -57,18 +57,18 @@ struct TRANSACTIONSAMPLE_API FTransactionContextArgs
 /**
  *	Class description:
  *
- *	UTransactionHistoryComponent is a component system that capture gameplay statistics
+ *	UGameStateTransactionHistoryComponent is a component system that capture gameplay statistics
  *	based on the player gameplay experience.
  *	
  *	Note : Use this system for persistent statistics with complex payload. example : FAVVMJsonPayload.
  */
 UCLASS(ClassGroup=("Transaction"), Blueprintable, meta=(BlueprintSpawnableComponent))
-class TRANSACTIONSAMPLE_API UTransactionHistoryComponent : public UActorComponent
+class TRANSACTIONSAMPLE_API UGameStateTransactionHistoryComponent : public UActorComponent
 {
 	GENERATED_BODY()
 
 public:
-	UTransactionHistoryComponent(const FObjectInitializer& ObjectInitializer);
+	UGameStateTransactionHistoryComponent(const FObjectInitializer& ObjectInitializer);
 	virtual void GetLifetimeReplicatedProps(TArray<class FLifetimeProperty>& OutLifetimeProps) const override;
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
@@ -100,7 +100,7 @@ public:
 	                                                                   const FString& NewTargetId);
 
 protected:
-	static UTransactionHistoryComponent* GetActorComponent(const UObject* WorldContextObject);
+	static UGameStateTransactionHistoryComponent* GetActorComponent(const UObject* WorldContextObject);
 	void CreateAndRecordTransaction(FTransactionContextArgs&& Args);
 	void RemoveAllTransactionOfType(const AActor* NewTarget, const ETransactionType NewTransactionType);
 	void RemoveAllTransactions(const AActor* NewTarget);
@@ -120,12 +120,12 @@ protected:
 };
 
 template <typename TValue>
-void UTransactionHistoryComponent::Static_GetAggregatedValues(const UObject* WorldContextObject,
+void UGameStateTransactionHistoryComponent::Static_GetAggregatedValues(const UObject* WorldContextObject,
                                                               const FString& NewTargetId,
                                                               const ETransactionType TransactionType,
                                                               TValue& OutResult)
 {
-	const auto* TransactionHistory = UTransactionHistoryComponent::GetActorComponent(WorldContextObject);
+	const auto* TransactionHistory = UGameStateTransactionHistoryComponent::GetActorComponent(WorldContextObject);
 	if (IsValid(TransactionHistory))
 	{
 		TransactionHistory->GetAggregatedValues<TValue>(NewTargetId, TransactionType, OutResult);
@@ -133,7 +133,7 @@ void UTransactionHistoryComponent::Static_GetAggregatedValues(const UObject* Wor
 }
 
 template <typename TValue>
-void UTransactionHistoryComponent::GetAggregatedValues(const FString& NewTargetId,
+void UGameStateTransactionHistoryComponent::GetAggregatedValues(const FString& NewTargetId,
                                                        const ETransactionType TransactionType,
                                                        TValue& OutResult) const
 {

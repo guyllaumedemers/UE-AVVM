@@ -36,6 +36,7 @@
 #include "GameFramework/GameState.h"
 #include "Net/UnrealNetwork.h"
 #include "Net/Core/PushModel/PushModel.h"
+#include "Tags/AVVMGameplayTags.h"
 
 // @gdemers WARNING : Careful about Server-Client mismatch. Server grants tags so this module has to be available there.
 UE_DEFINE_GAMEPLAY_TAG(TAG_WORLD_RULE_TEAM, "WorldRule.Team");
@@ -91,7 +92,7 @@ void UGameStateTeamComponent::BeginPlay()
 		Callback.BindDynamic(this, &UGameStateTeamComponent::OnPlayerStateAddedOrRemoved);
 
 		FAVVMObserverContextArgs ContextArgs;
-		ContextArgs.ChannelTag = PlayerStateChannelTag;
+		ContextArgs.ChannelTag = TAG_AVVMGAMEPLAY_GAMESTATE_ONPLAYERSTATE_ADDED_OR_REMOVED;
 		ContextArgs.Callback = Callback;
 		UAVVMNotificationSubsystem::Static_RegisterObserver(this, ContextArgs);
 		
@@ -138,7 +139,7 @@ void UGameStateTeamComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	if (Outer->HasAuthority())
 	{
 		FAVVMObserverContextArgs ContextArgs;
-		ContextArgs.ChannelTag = PlayerStateChannelTag;
+		ContextArgs.ChannelTag = TAG_AVVMGAMEPLAY_GAMESTATE_ONPLAYERSTATE_ADDED_OR_REMOVED;
 		UAVVMNotificationSubsystem::Static_UnregisterObserver(this, ContextArgs);
 		
 		auto* GameMode = Cast<AAVVMGameMode>(Outer->AuthorityGameMode);

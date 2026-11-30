@@ -22,11 +22,11 @@
 #include "CoreMinimal.h"
 
 #include "Components/ActorComponent.h"
+#include "StructUtils/InstancedStruct.h"
 
 #include "AVVMGameStatePostEndingComponent.generated.h"
 
 class AAVVMGameState;
-class AAVVMPlayerState;
 struct FAVVMPostEndingContext;
 
 /**
@@ -51,9 +51,8 @@ protected:
 	UFUNCTION()
 	void OnGameStatePostEnding(const FAVVMPostEndingContext& PostEndingContext);
 
-	UFUNCTION()
-	void OnPlayerArrayResized(AAVVMPlayerState* NewPlayerState,
-	                          const bool bExpanded);
+	UFUNCTION(CallInEditor)
+	void OnPlayerStateAddedOrRemoved(const TInstancedStruct<FAVVMNotificationPayload>& NewPayload);
 
 	FTimerHandle StartAuthoritativeTimeout(const float Timeout);
 	void DisablePlayerMovements() const;

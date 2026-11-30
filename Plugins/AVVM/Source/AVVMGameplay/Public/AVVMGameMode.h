@@ -110,7 +110,7 @@ protected:
 	virtual void StartMatch() override;
 	virtual void EndMatch() override;
 	
-	UFUNCTION()
+	UFUNCTION(CallInEditor)
 	void OnGameStateSet(AGameStateBase* NewGameState);
 
 	// @gdemers handle player joining/leaving AGameSession.

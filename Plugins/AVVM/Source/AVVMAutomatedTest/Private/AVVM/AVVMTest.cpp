@@ -45,6 +45,8 @@ bool AVVMNotificationSubsystemTest::RunTest(const FString& Parameters)
 
 	UWorld* ProxyWorld = TestWorld->GetTestWorld();
 	TestNotNull("UWorld.", ProxyWorld);
+	
+	UAVVMNotificationSubsystem::Static_ClearAllObservers(ProxyWorld);
 
 	// @gdemers create test actors.
 	TArray<AAVVMAutomatedTestActor*> TestActors;

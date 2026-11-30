@@ -23,7 +23,6 @@
 #include "CoreMinimal.h"
 
 #include "AVVMScopedUtils.h"
-#include "GameplayTagContainer.h"
 #include "Components/ActorComponent.h"
 #include "StructUtils/InstancedStruct.h"
 
@@ -83,9 +82,6 @@ protected:
 
 	UFUNCTION()
 	void OnRep_OnTeamChanged(const TArray<UTeamObject*>& OldTeams);
-
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Designers")
-	FGameplayTag PlayerStateChannelTag{FGameplayTag::EmptyTag};
 
 	UPROPERTY(Transient, BlueprintReadOnly)
 	TWeakObjectPtr<const UTeamRule> TeamRule = nullptr;

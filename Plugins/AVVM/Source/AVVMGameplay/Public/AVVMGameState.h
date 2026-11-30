@@ -30,7 +30,6 @@ class AAVVMPlayerState;
 struct FAVVMPostEndingContext;
 class UAVVMGameStatePostEndingComponent;
 
-DECLARE_MULTICAST_DELEGATE_TwoParams(FAVVMOnPlayerArrayResizedDelegate, AAVVMPlayerState* PlayerArray, const bool bExpanded);
 DECLARE_MULTICAST_DELEGATE_OneParam(FAVVMOnGameStatePostEndingDelegate, const FAVVMPostEndingContext& Ctx);
 
 /**
@@ -52,7 +51,6 @@ class AVVMGAMEPLAY_API AAVVMGameState : public AModularGameState,
 	GENERATED_BODY()
 
 	FAVVMOnGameStatePostEndingDelegate OnGameStatePostEnding{};
-	FAVVMOnPlayerArrayResizedDelegate OnPlayerArrayResized{};
 
 public:
 	AAVVMGameState(const FObjectInitializer& ObjectInitializer);
@@ -71,7 +69,6 @@ public:
 	bool Server_HandleRejectedLogin(APlayerState* PlayerState);
 	
 	FAVVMOnGameStatePostEndingDelegate& GetOnGameStatePostEnding();
-	FAVVMOnPlayerArrayResizedDelegate& GetOnPlayerArrayResized();
 
 protected:
 	UFUNCTION(NetMulticast, Reliable)

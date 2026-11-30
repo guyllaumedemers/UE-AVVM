@@ -26,7 +26,7 @@
 
 #include "AutomatedTestGameState.generated.h"
 
-class UFastTransactionHistoryComponent;
+class UGameStateFastTransactionHistoryComponent;
 
 /**
  *	Class description:
@@ -58,5 +58,5 @@ public:
 	ATransactionNetTestReplicatedGameState(const FObjectInitializer& ObjectInitializer);
 
 	UPROPERTY(Transient, BlueprintReadOnly)
-	TObjectPtr<UFastTransactionHistoryComponent> FastTransactionHistoryComponent{nullptr};
+	TObjectPtr<UGameStateFastTransactionHistoryComponent> FastTransactionHistoryComponent{nullptr};
 };

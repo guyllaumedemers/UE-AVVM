@@ -22,9 +22,9 @@
 #include "AVVMGameMode.h"
 #include "AVVMGameSession.h"
 #include "AVVMGameState.h"
+#include "AVVMPlayerState.h"
 #include "TimerManager.h"
 #include "GameFramework/CharacterMovementComponent.h"
-#include "GameFramework/PawnMovementComponent.h"
 #include "GameFramework/PlayerState.h"
 #include "Kismet/GameplayStatics.h"
 #include "Payloads/AVVMComplexPayloads.h"
@@ -49,21 +49,36 @@ void UAVVMGameStatePostEndingComponent::BeginPlay()
 
 	OwningOuter = Outer;
 
-	// @gdemers only broadcast on server
-	Outer->GetOnGameStatePostEnding().AddUObject(this, &UAVVMGameStatePostEndingComponent::OnGameStatePostEnding);
-	Outer->GetOnPlayerArrayResized().AddUObject(this, &UAVVMGameStatePostEndingComponent::OnPlayerArrayResized);
+#if WITH_SERVER_CODE
+	if (Outer->HasAuthority())
+	{
+		// @gdemers only broadcast on server
+		Outer->GetOnGameStatePostEnding().AddUObject(this, &UAVVMGameStatePostEndingComponent::OnGameStatePostEnding);
+
+		FAVVMOnChannelNotifiedSingleCastDelegate Callback;
+		Callback.BindDynamic(this, &UAVVMGameStatePostEndingComponent::OnPlayerStateAddedOrRemoved);
+
+		FAVVMObserverContextArgs ContextArgs;
+		ContextArgs.ChannelTag = TAG_AVVMGAMEPLAY_GAMESTATE_ONPLAYERSTATE_ADDED_OR_REMOVED;
+		ContextArgs.Callback = Callback;
+		UAVVMNotificationSubsystem::Static_RegisterObserver(this, ContextArgs);
+
+		for (const auto& NewPlayerState : Outer->PlayerArray)
+		{
+			OnPlayerStateAddedOrRemoved(FAVVMNotificationPayload::Make<FAVVMPlayerStatePayload>(NewPlayerState, true));
+		}
+	}
+#endif
 }
 
 void UAVVMGameStatePostEndingComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
 	Super::EndPlay(EndPlayReason);
 
-	// @gdemers const_cast here so we prevent any edit to the cached outer at runtime.
-	auto* Outer = const_cast<AAVVMGameState*>(OwningOuter.Get());
-	if (IsValid(Outer))
+	auto* Outer = Cast<AGameState>(OwningOuter.Get());
+	if (!ensureAlwaysMsgf(IsValid(Outer), TEXT("Invalid Outer!")))
 	{
-		Outer->GetOnGameStatePostEnding().RemoveAll(this);
-		Outer->GetOnPlayerArrayResized().RemoveAll(this);
+		return;
 	}
 
 	AVVM_LOGGER_LOG(LogGameplay,
@@ -71,6 +86,15 @@ void UAVVMGameStatePostEndingComponent::EndPlay(const EEndPlayReason::Type EndPl
 	                OwningOuter.Get(),
 	                TEXT("Removing %s."),
 	                *GetNameSafe(UAVVMGameStatePostEndingComponent::StaticClass()));
+
+#if WITH_SERVER_CODE
+	if (Outer->HasAuthority())
+	{
+		FAVVMObserverContextArgs ContextArgs;
+		ContextArgs.ChannelTag = TAG_AVVMGAMEPLAY_GAMESTATE_ONPLAYERSTATE_ADDED_OR_REMOVED;
+		UAVVMNotificationSubsystem::Static_UnregisterObserver(this, ContextArgs);
+	}
+#endif
 }
 
 bool UAVVMGameStatePostEndingComponent::AreAllExitConditionsMet() const
@@ -103,10 +127,16 @@ void UAVVMGameStatePostEndingComponent::OnGameStatePostEnding(const FAVVMPostEnd
 	Multicast_StartPostEndingFlow(PartyProxies);
 }
 
-void UAVVMGameStatePostEndingComponent::OnPlayerArrayResized(AAVVMPlayerState* NewPlayerState,
-                                                             const bool bExpanded)
+void UAVVMGameStatePostEndingComponent::OnPlayerStateAddedOrRemoved(const TInstancedStruct<FAVVMNotificationPayload>& NewPayload)
 {
-	if (bExpanded || !OwningOuter.IsValid())
+	const auto* Payload = NewPayload.GetPtr<FAVVMPlayerStatePayload>();
+	if (!ensureAlwaysMsgf(Payload != nullptr,
+	                      TEXT("Payload couldnt be casted to FAVVMPlayerStatePayload type")))
+	{
+		return;
+	}
+
+	if (Payload->bWasAddedOrRemoved || !OwningOuter.IsValid())
 	{
 		return;
 	}

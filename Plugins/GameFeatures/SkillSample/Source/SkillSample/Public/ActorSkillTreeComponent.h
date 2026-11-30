@@ -30,6 +30,10 @@
 #include "Components/ActorComponent.h"
 #include "StructUtils/InstancedStruct.h"
 
+#if !UE_BUILD_SHIPPING
+#include "Misc/AutomationTest.h"
+#endif
+
 #include "ActorSkillTreeComponent.generated.h"
 
 struct FStreamableHandle;
@@ -194,6 +198,9 @@ private:
 	// example : Perks/Traits that are allowed to Stack. Or, shotgun +15% damage vs pistol +15% damage.
 	TArray<int32> PrivateSkillTreeNodeIds{};
 
+#if WITH_AUTOMATION_TESTS
 	friend class AAutomatedTestSkillActor;
+#endif
+
 	friend class USkillTreeResourceHandlingImpl;
 };
