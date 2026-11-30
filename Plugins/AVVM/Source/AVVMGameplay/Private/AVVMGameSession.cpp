@@ -147,6 +147,13 @@ TArray<int32> AAVVMGameSession::Static_GetActorSkillTreeNodes(const UObject* Wor
 	return IsValid(GameSession) ? GameSession->GetActorSkillTreeNodes(ProfileId, PrivateItemId) : TArray<int32>{};
 }
 
+FString AAVVMGameSession::Static_GetPlayersOnMatchEnd(const UObject* WorldContextObject,
+                                                      const TArray<APlayerState*>& PlayerStates)
+{
+	const AAVVMGameSession* GameSession = Get(WorldContextObject);
+	return IsValid(GameSession) ? GameSession->GetPlayersOnMatchEnd(PlayerStates) : FString{};
+}
+
 void AAVVMGameSession::RegisterPlayer(APlayerController* NewPlayer,
                                       const FUniqueNetIdRepl& UniqueId,
                                       bool bWasFromInvite)
@@ -204,6 +211,19 @@ void AAVVMGameSession::UnregisterPlayer(const APlayerController* ExitingPlayer)
 	{
 		RemovePlayer(UniqueNetId);
 	}
+}
+
+void AAVVMGameSession::HandleMatchHasEnded()
+{
+	Super::HandleMatchHasEnded();
+	// @gdemers notify external systems that update to their cached representation on AVVMGameSession is required before
+	// ending the match, and showing end screen on clients.
+	GetOnGameSessionEnding_RequestPlayerUpdate().Broadcast();
+}
+
+FAVVMOnGameSessionEnding_RequestPlayerUpdateDelegate& AAVVMGameSession::GetOnGameSessionEnding_RequestPlayerUpdate()
+{
+	return OnGameSessionEnding_RequestPlayerUpdate; 
 }
 
 AAVVMGameSession* AAVVMGameSession::Get(const UObject* WorldContextObject)
@@ -558,6 +578,13 @@ void AAVVMGameSession::MakePlayerPresetId(const APlayerState* PlayerState,
 		Target->SetClientSidedPresetPayload(OutJsonPayload);
 	}
 #endif
+}
+
+FString AAVVMGameSession::GetPlayersOnMatchEnd(const TArray<APlayerState*>& PlayerStates) const
+{
+	// TODO @gdemers Resolve all players current state, inventory, resources gathered, xp, health, etc...
+	// Note : we may have to decide if we only do so for PlayerState in-play, or also consider players who left mid-game.
+	return FString{};
 }
 
 void AAVVMGameSession::AddPlayer(const FString& UniqueNetId)

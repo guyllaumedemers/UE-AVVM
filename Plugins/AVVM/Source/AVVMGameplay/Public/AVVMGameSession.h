@@ -30,6 +30,8 @@ struct FAVVMPlayerPreset;
 struct FAVVMPlayerProfile;
 class APlayerState;
 
+DECLARE_MULTICAST_DELEGATE(FAVVMOnGameSessionEnding_RequestPlayerUpdateDelegate);
+
 /**
  *	Class description:
  *	
@@ -40,10 +42,6 @@ USTRUCT(BlueprintType)
 struct AVVMGAMEPLAY_API FAVVMBackendSessionPayload
 {
 	GENERATED_BODY()
-
-	// @gdemers {FAVVMParty::UniqueId}
-	UPROPERTY(Transient, BlueprintReadWrite)
-	int32 PartyId{INDEX_NONE};
 
 	UPROPERTY(Transient, BlueprintReadWrite)
 	TMap<FString/*{FUniqueNetId}*/, int32/*{FAVVMPlayerConnection::UniqueId}*/> PlayerConnectionIds{};
@@ -72,9 +70,16 @@ class AVVMGAMEPLAY_API AAVVMGameSession : public AGameSession
 {
 	GENERATED_BODY()
 
+	FAVVMOnGameSessionEnding_RequestPlayerUpdateDelegate OnGameSessionEnding_RequestPlayerUpdate{};
+
 public:
 	virtual void RegisterPlayer(APlayerController* NewPlayer, const FUniqueNetIdRepl& UniqueId, bool bWasFromInvite) override;
 	virtual void UnregisterPlayer(const APlayerController* ExitingPlayer) override;
+	// @gdemers IMPORTANT Be aware that AAVVMGameSession::HandleMatchHasEnded is invoked first (before GameState End) during
+	// GameMode ending sequence. This makes it a good place to timestamp the player representation before showing to remote clients.
+	virtual void HandleMatchHasEnded() override;
+
+	FAVVMOnGameSessionEnding_RequestPlayerUpdateDelegate& GetOnGameSessionEnding_RequestPlayerUpdate();
 
 	UFUNCTION(BlueprintCallable)
 	static int32 Static_GetPlayerConnectionId(const UObject* WorldContextObject,
@@ -142,6 +147,10 @@ public:
 	                                                   const int32 ProfileId,
 	                                                   const int32 PrivateItemId);
 
+	UFUNCTION(BlueprintCallable)
+	static FString Static_GetPlayersOnMatchEnd(const UObject* WorldContextObject,
+	                                           const TArray<APlayerState*>& PlayerStates);
+
 protected:
 	static AAVVMGameSession* Get(const UObject* WorldContextObject);
 	int32 GetPlayerConnectionId(const APlayerState* PlayerState) const;
@@ -160,6 +169,10 @@ protected:
 	FGameplayTag GetActorPresetSlot(const int32 ProfileId, const int32 PrivateItemId) const;
 	void MakePlayerProfileId(const APlayerState* PlayerState, const FAVVMPlayerProfile& NewPlayerProfile);
 	void MakePlayerPresetId(const APlayerState* PlayerState, const FAVVMPlayerPreset& NewPlayerPreset);
+	
+	// @gdemers Post-end representation of a player on server. timestamp their gameplay earnings
+	// and progression before any have the change to leave the game.
+	FString GetPlayersOnMatchEnd(const TArray<APlayerState*>& PlayerStates) const;
 
 	UPROPERTY(Transient, BlueprintReadOnly)
 	FAVVMBackendSessionPayload SessionPayload{};

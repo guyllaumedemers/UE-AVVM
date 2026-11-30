@@ -27,8 +27,11 @@
 #include "AVVMGameState.generated.h"
 
 class AAVVMPlayerState;
+struct FAVVMPostEndingContext;
+class UAVVMGameStatePostEndingComponent;
 
 DECLARE_MULTICAST_DELEGATE_TwoParams(FAVVMOnPlayerArrayResizedDelegate, AAVVMPlayerState* PlayerArray, const bool bExpanded);
+DECLARE_MULTICAST_DELEGATE_OneParam(FAVVMOnGameStatePostEndingDelegate, const FAVVMPostEndingContext& Ctx);
 
 /**
  *	Class description:
@@ -48,6 +51,7 @@ class AVVMGAMEPLAY_API AAVVMGameState : public AModularGameState,
 {
 	GENERATED_BODY()
 
+	FAVVMOnGameStatePostEndingDelegate OnGameStatePostEnding{};
 	FAVVMOnPlayerArrayResizedDelegate OnPlayerArrayResized{};
 
 public:
@@ -66,6 +70,7 @@ public:
 	void RejectPlayerUniqueNetId(const FUniqueNetIdRepl& UniqueNetId);
 	bool Server_HandleRejectedLogin(APlayerState* PlayerState);
 	
+	FAVVMOnGameStatePostEndingDelegate& GetOnGameStatePostEnding();
 	FAVVMOnPlayerArrayResizedDelegate& GetOnPlayerArrayResized();
 
 protected:
@@ -75,4 +80,9 @@ protected:
 	// @gdemers players requesting login in session where the backend isnt expecting them.
 	UPROPERTY(Transient, BlueprintReadOnly)
 	TArray<FUniqueNetIdRepl> RejectedPlayers{};
+	
+	UPROPERTY(Transient, BlueprintReadOnly)
+	TObjectPtr<const UAVVMGameStatePostEndingComponent> PostEndingComponent{nullptr};
+	
+	friend class UAVVMPostMatchEndingRule;
 };

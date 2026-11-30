@@ -33,6 +33,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "Rules/AVVMDefaultPawnSpawnRule.h"
 #include "Rules/AVVMPlayerRule.h"
+#include "Rules/AVVMPostMatchEndingRule.h"
 #include "Rules/AVVMSpawnPointRule.h"
 
 FOnPlayerReadyForUnregistrationDelegate AAVVMGameMode::OnPlayerReadyForUnregistration;
@@ -137,7 +138,7 @@ void AAVVMGameMode::Tick(float DeltaSeconds)
 bool AAVVMGameMode::IsMatchInProgress() const
 {
 	bool bIsInProgress = Super::IsMatchInProgress();
-	if (WorldSetting.IsValid())
+	if (ensureAlwaysMsgf(WorldSetting.IsValid(), TEXT("Failed to retrieve proper World Setting type.")))
 	{
 		const UAVVMWorldRule* MatchProgressionRule = WorldSetting->GetRule(RuleTagAggregator.MatchProgressTag);
 		bIsInProgress &= (IsValid(MatchProgressionRule) ? MatchProgressionRule->Predicate() : bIsInProgress);
@@ -153,12 +154,16 @@ bool AAVVMGameMode::IsMatchInProgress() const
 
 bool AAVVMGameMode::ReadyToStartMatch_Implementation()
 {
-	bool bHasStarted = Super::ReadyToStartMatch_Implementation();
-	if (WorldSetting.IsValid())
+	// @gdemers will not be instanced until after AGameState::HandleMatchIsWaitingToStart() is resolved.
+	if (!WorldSetting.IsValid())
 	{
-		const UAVVMWorldRule* MatchProgressionRule = WorldSetting->GetRule(RuleTagAggregator.MatchStartTag);
-		bHasStarted &= (IsValid(MatchProgressionRule) ? MatchProgressionRule->Predicate() : bHasStarted);
+		return false;
 	}
+	
+	bool bHasStarted = Super::ReadyToStartMatch_Implementation();
+	
+	const UAVVMWorldRule* MatchProgressionRule = WorldSetting->GetRule(RuleTagAggregator.MatchStartTag);
+	bHasStarted &= (IsValid(MatchProgressionRule) ? MatchProgressionRule->Predicate() : bHasStarted);
 
 	for (const auto& [Key, Value] : RuntimeGameModeAdditives)
 	{
@@ -171,7 +176,7 @@ bool AAVVMGameMode::ReadyToStartMatch_Implementation()
 bool AAVVMGameMode::ReadyToEndMatch_Implementation()
 {
 	bool bHasEnded = Super::ReadyToEndMatch_Implementation();
-	if (WorldSetting.IsValid())
+	if (ensureAlwaysMsgf(WorldSetting.IsValid(), TEXT("Failed to retrieve proper World Setting type.")))
 	{
 		const UAVVMWorldRule* MatchProgressionRule = WorldSetting->GetRule(RuleTagAggregator.MatchEndTag);
 		bHasEnded |= (IsValid(MatchProgressionRule) ? MatchProgressionRule->Predicate() : bHasEnded);
@@ -188,10 +193,10 @@ bool AAVVMGameMode::ReadyToEndMatch_Implementation()
 bool AAVVMGameMode::HasMatchEnded() const
 {
 	bool bHasEnded = Super::HasMatchEnded();
-	if (WorldSetting.IsValid())
+	if (ensureAlwaysMsgf(WorldSetting.IsValid(), TEXT("Failed to retrieve proper World Setting type.")))
 	{
-		const UAVVMWorldRule* MatchProgressionRule = WorldSetting->GetRule(RuleTagAggregator.MatchPostEndTag);
-		bHasEnded &= (IsValid(MatchProgressionRule) ? MatchProgressionRule->Predicate() : bHasEnded);
+		const auto* MatchProgressionRule = WorldSetting->GetRule<UAVVMPostMatchEndingRule>(RuleTagAggregator.MatchPostEndTag);
+		bHasEnded &= (IsValid(MatchProgressionRule) ? MatchProgressionRule->Predicate_HasPostMatchEndingCompleted(GetGameState<AAVVMGameState>()) : bHasEnded);
 	}
 
 	return bHasEnded;
@@ -221,6 +226,13 @@ void AAVVMGameMode::EndMatch()
 			Value->EndMatch();
 		}
 	}
+
+	auto* NewGameState = GetGameState<AAVVMGameState>();
+	if (IsValid(NewGameState) && ensureAlwaysMsgf(WorldSetting.IsValid(), TEXT("Failed to retrieve proper World Setting type.")))
+	{
+		const auto* MatchProgressionRule = WorldSetting->GetRule<UAVVMPostMatchEndingRule>(RuleTagAggregator.MatchPostEndTag);
+		NewGameState->GetOnGameStatePostEnding().Broadcast(IsValid(MatchProgressionRule) ? MatchProgressionRule->GetPostEndingContext() : FAVVMPostEndingContext{});
+	}
 }
 
 void AAVVMGameMode::OnGameStateSet(AGameStateBase* NewGameState)
@@ -238,9 +250,7 @@ void AAVVMGameMode::PreLogin(const FString& Options, const FString& Address, con
 	// @gdemers Run validation on players that are joining a AGameSession, and kick out
 	// whomever isn't authorized to join this session.
 	bool bIsExpectedPlayer = false;
-	if (ensureAlwaysMsgf(WorldSetting.IsValid(),
-	                     TEXT("Invalid %s"),
-	                     *GetNameSafe(AAVVMWorldSetting::StaticClass())))
+	if (ensureAlwaysMsgf(WorldSetting.IsValid(), TEXT("Failed to retrieve proper World Setting type.")))
 	{
 		const auto* PlayerAcceptanceRule = WorldSetting->GetRule<UAVVMPlayerAcceptanceRule>(RuleTagAggregator.PlayerAcceptanceTag);
 		bIsExpectedPlayer = (IsValid(PlayerAcceptanceRule) ? PlayerAcceptanceRule->Predicate_IsExpectedUniqueNetId(UniqueId) : bDoesAcceptAnyPlayerLogin);
@@ -323,9 +333,7 @@ AActor* AAVVMGameMode::FindPlayerStart_Implementation(AController* Player, const
 	static FAVVMPlayerRetryTracker PlayerRetryTracker;
 	int32& OutRetryCounter = PlayerRetryTracker.CounterPerPlayer.FindOrAdd(Player);
 
-	if (!ensureAlwaysMsgf(WorldSetting.IsValid(),
-	                      TEXT("Invalid %s."),
-	                      *GetNameSafe(AAVVMWorldSetting::StaticClass())))
+	if (!ensureAlwaysMsgf(WorldSetting.IsValid(), TEXT("Failed to retrieve proper World Setting type.")))
 	{
 		return nullptr;
 	}
@@ -422,9 +430,7 @@ APawn* AAVVMGameMode::SpawnDefaultPawnFor_Implementation(AController* NewPlayer,
 	int32& OutRetryCounter = PlayerRetryTracker.CounterPerPlayer.FindOrAdd(NewPlayer);
 
 	// @gdemers we expect users to implement their own spawn process based on project defined rules.
-	if (!ensureAlwaysMsgf(WorldSetting.IsValid(),
-	                      TEXT("Invalid %s."),
-	                      *GetNameSafe(AAVVMWorldSetting::StaticClass())))
+	if (!ensureAlwaysMsgf(WorldSetting.IsValid(), TEXT("Failed to retrieve proper World Setting type.")))
 	{
 		return nullptr;
 	}

@@ -19,9 +19,11 @@
 //SOFTWARE.
 #include "AVVMGameState.h"
 
+#include "AVVMGameStatePostEndingComponent.h"
 #include "AVVMLogger.h"
 #include "AVVMNotificationSubsystem.h"
 #include "AVVMPlayerState.h"
+#include "AVVMWorldSetting.h"
 #include "Engine/NetConnection.h"
 #include "Net/UnrealNetwork.h"
 #include "Tags/AVVMGameplayTags.h"
@@ -29,6 +31,8 @@
 AAVVMGameState::AAVVMGameState(const FObjectInitializer& ObjectInitializer)
 	: Super(ObjectInitializer)
 {
+	PostEndingComponent = CreateDefaultSubobject<UAVVMGameStatePostEndingComponent>(TEXT("PostEndingComponent"));
+	
 	PrimaryActorTick.bCanEverTick = false;
 	PrimaryActorTick.bStartWithTickEnabled = false;
 	PrimaryActorTick.bAllowTickBatching = false;
@@ -160,6 +164,11 @@ bool AAVVMGameState::Server_HandleRejectedLogin(APlayerState* PlayerState)
 
 	Multicast_NotifyPlayerStateRejection(PlayerState);
 	return true;
+}
+
+FAVVMOnGameStatePostEndingDelegate& AAVVMGameState::GetOnGameStatePostEnding()
+{
+	return OnGameStatePostEnding;
 }
 
 FAVVMOnPlayerArrayResizedDelegate& AAVVMGameState::GetOnPlayerArrayResized()
