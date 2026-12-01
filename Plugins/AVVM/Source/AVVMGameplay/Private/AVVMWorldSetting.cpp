@@ -50,6 +50,11 @@ TSharedPtr<FStreamableHandle> AAVVMWorldSetting::AsyncLoadPluginRule(const TSoft
 
 const UAVVMWorldRule* AAVVMWorldSetting::GetRule(const FGameplayTag& RuleTag) const
 {
+	if (!RuleTag.IsValid())
+	{
+		return nullptr;
+	}
+
 	const bool bDoesContains = RuntimeRules.Contains(RuleTag);
 	if (bDoesContains)
 	{

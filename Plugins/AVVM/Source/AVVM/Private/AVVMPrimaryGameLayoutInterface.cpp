@@ -67,7 +67,7 @@ void IAVVMPrimaryGameLayoutInterface::PushContentToPrimaryGameLayout(UObject* Ou
 void IAVVMPrimaryGameLayoutInterface::PopContentFromPrimaryGameLayout(ULocalPlayer* LocalPlayer,
                                                                       UCommonActivatableWidget* Target)
 {
-	if (!IsValid(LocalPlayer))
+	if (!IsValid(LocalPlayer) || !IsValid(Target))
 	{
 		return;
 	}

@@ -90,38 +90,36 @@ void UAVVMGameModeAdditiveCheatExtension::Draw()
 	{
 		return;
 	}
-	
+
 	const char* const GameModeAdditiveClasses = LazyGatherGameModeAdditiveClasses(bHasRegistriesChanged);
-	
+
+	ImGui::Text("GameMode Additive");
+	ImGui::Separator();
+
+	ImGui::BeginGroup();
+
+	static int32 CurrentGameModeAdditiveClassIndex = 0;
+	static const char* const GameModeAdditiveTitle = "AVVMGameModeAdditive";
+	ImGui::Combo(GameModeAdditiveTitle, &CurrentGameModeAdditiveClassIndex, GameModeAdditiveClasses);
+
+	ImGui::SameLine();
+
+	ImGui::Dummy({ImGui::GetContentRegionAvailWidth(), 0});
+
+	ImGui::EndGroup();
+
+	if (ImGui::Button("Create"))
 	{
-		ImGui::Text("GameMode");
-		ImGui::Separator();
+		const FString GameModeAdditiveAssetName = GetIndexedString(GameModeAdditiveClasses, CurrentGameModeAdditiveClassIndex);
+		SERVER_EXECUTE_FORMATED_CHEAT("Create %s", *GameModeAdditiveAssetName);
+	}
 
-		ImGui::BeginGroup();
-		
-		static int32 CurrentGameModeAdditiveClassIndex = 0;
-		static const char* const GameModeAdditiveTitle = "AVVMGameModeAdditive";
-		ImGui::Combo(GameModeAdditiveTitle, &CurrentGameModeAdditiveClassIndex, GameModeAdditiveClasses);
+	ImGui::SameLine();
 
-		ImGui::SameLine();
-
-		ImGui::Dummy({ImGui::GetContentRegionAvailWidth(), 0});
-
-		ImGui::EndGroup();
-		
-		if (ImGui::Button("Create"))
-		{
-			const FString GameModeAdditiveAssetName = GetIndexedString(GameModeAdditiveClasses, CurrentGameModeAdditiveClassIndex);
-			SERVER_EXECUTE_FORMATED_CHEAT("Create %s", *GameModeAdditiveAssetName);
-		}
-
-		ImGui::SameLine();
-		
-		if (ImGui::Button("Destroy"))
-		{
-			const FString GameModeAdditiveAssetName = GetIndexedString(GameModeAdditiveClasses, CurrentGameModeAdditiveClassIndex);
-			SERVER_EXECUTE_FORMATED_CHEAT("Destroy %s", *GameModeAdditiveAssetName);
-		}
+	if (ImGui::Button("Destroy"))
+	{
+		const FString GameModeAdditiveAssetName = GetIndexedString(GameModeAdditiveClasses, CurrentGameModeAdditiveClassIndex);
+		SERVER_EXECUTE_FORMATED_CHEAT("Destroy %s", *GameModeAdditiveAssetName);
 	}
 }
 

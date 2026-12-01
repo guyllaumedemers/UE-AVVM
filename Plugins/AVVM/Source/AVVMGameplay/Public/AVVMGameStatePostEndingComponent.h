@@ -48,7 +48,7 @@ public:
 	bool AreAllExitConditionsMet() const;
 
 protected:
-	UFUNCTION()
+	UFUNCTION(CallInEditor)
 	void OnGameStatePostEnding(const FAVVMPostEndingContext& PostEndingContext);
 
 	UFUNCTION(CallInEditor)

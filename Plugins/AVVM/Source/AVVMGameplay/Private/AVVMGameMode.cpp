@@ -24,8 +24,12 @@
 #include "AVVMGameState.h"
 #include "AVVMLogger.h"
 #include "AVVMWorldSetting.h"
+#if WITH_EDITOR
+#include "Editor.h"
+#endif
 #include "TimerManager.h"
 #include "Engine/NetConnection.h"
+#include "GameFramework/CheatManagerDefines.h"
 #include "GameFramework/GameSession.h"
 #include "GameFramework/GameState.h"
 #include "GameFramework/PlayerStart.h"
@@ -75,6 +79,15 @@ void AAVVMGameMode::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	{
 		World->GameStateSetEvent.RemoveAll(this);
 	}
+}
+
+bool AAVVMGameMode::GetCVarValue_ForceMatchEnding() const
+{
+#if UE_WITH_CHEAT_MANAGER
+	return CVarGameModeForceMatchEnding.GetValueOnGameThread();
+#else
+	return false;
+#endif
 }
 
 FOnPlayerReadyForUnregistrationDelegate& AAVVMGameMode::GetOnPlayerReadyForUnregistration()
@@ -131,7 +144,14 @@ void AAVVMGameMode::Tick(float DeltaSeconds)
 
 	if (HasMatchEnded())
 	{
+#if WITH_EDITOR
+		if (IsValid(GEditor) && GEditor->IsPlayingSessionInEditor())
+		{
+			GEditor->RequestEndPlayMap();
+		}
+#else
 		Terminate();
+#endif
 	}
 }
 
@@ -179,7 +199,7 @@ bool AAVVMGameMode::ReadyToStartMatch_Implementation()
 
 bool AAVVMGameMode::ReadyToEndMatch_Implementation()
 {
-	bool bHasEnded = Super::ReadyToEndMatch_Implementation();
+	bool bHasEnded = Super::ReadyToEndMatch_Implementation() || GetCVarValue_ForceMatchEnding();
 	if (ensureAlwaysMsgf(WorldSetting.IsValid(), TEXT("Failed to retrieve proper World Setting type.")))
 	{
 		const UAVVMWorldRule* MatchProgressionRule = WorldSetting->GetRule(RuleTagAggregator.MatchEndTag);

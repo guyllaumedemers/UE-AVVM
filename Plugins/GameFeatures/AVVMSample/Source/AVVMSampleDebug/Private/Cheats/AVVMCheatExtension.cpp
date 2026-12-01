@@ -135,7 +135,7 @@ void UAVVMCheatExtension::NotifyChannelNoPayload(const FString& TagChannel)
 
 void UAVVMCheatExtension::Draw()
 {
-	if (!ImGui::CollapsingHeader("Cheats [GameMode]"))
+	if (!ImGui::CollapsingHeader("Cheats [AVVM Notification]"))
 	{
 		return;
 	}

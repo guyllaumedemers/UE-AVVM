@@ -41,6 +41,15 @@ public class AVVMGameplay : ModuleRules
 				});
 		}
 
+		if (Target.bBuildEditor)
+		{
+			PrivateDependencyModuleNames.AddRange(
+				new string[]
+				{
+					"UnrealEd",
+				});
+		}
+
 		if (Target.WithAutomationTests)
 		{
 			PublicDependencyModuleNames.AddRange(

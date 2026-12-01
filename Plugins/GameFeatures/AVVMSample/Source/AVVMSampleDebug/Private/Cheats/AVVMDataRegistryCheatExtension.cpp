@@ -68,20 +68,18 @@ void UAVVMDataRegistryCheatExtension::Draw()
 		return;
 	}
 
-	{
-		ImGui::Text("DEBUG COMMAND");
-		ImGui::Separator();
+	ImGui::Text("DEBUG COMMAND");
+	ImGui::Separator();
 
-		ImGui::BeginGroup();
+	ImGui::BeginGroup();
 
-		if (ImGui::Button("DumpRegistryTypeSummary")) { SERVER_EXECUTE_CHEAT("DumpRegistryTypeSummary"); }
+	if (ImGui::Button("DumpRegistryTypeSummary")) { SERVER_EXECUTE_CHEAT("DumpRegistryTypeSummary"); }
 
-		static char str0[128] = "Input Registry Type!";
-		ImGui::InputText("DataRegistry Type", str0, IM_ARRAYSIZE(str0));
+	static char str0[128] = "Input Registry Type!";
+	ImGui::InputText("DataRegistry Type", str0, IM_ARRAYSIZE(str0));
 
-		const auto Result = StringCast<TCHAR>(str0);
-		if (ImGui::Button("DumpCachedItems")) { SERVER_EXECUTE_FORMATED_CHEAT("DumpCachedItems %s", Result.Get()); }
+	const auto Result = StringCast<TCHAR>(str0);
+	if (ImGui::Button("DumpCachedItems")) { SERVER_EXECUTE_FORMATED_CHEAT("DumpCachedItems %s", Result.Get()); }
 
-		ImGui::EndGroup();
-	}
+	ImGui::EndGroup();
 }
