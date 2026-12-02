@@ -154,15 +154,14 @@ void ATriggeringActor::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
 	Super::EndPlay(EndPlayReason);
 
-	const AActor* Outer = OwningOuter.Get();
-	if (!ensureAlwaysMsgf(IsValid(Outer), TEXT("Invalid Outer!")))
+	if (!ensureAlwaysMsgf(OwningOuter.IsValid(), TEXT("Invalid Outer!")))
 	{
 		return;
 	}
 
 	AVVM_LOGGER_LOG(LogWeaponSample,
-	                Outer,
-	                Outer,
+	                OwningOuter.Get(),
+	                OwningOuter.Get(),
 	                TEXT("Removing %s."),
 	                *GetNameSafe(ATriggeringActor::StaticClass()));
 

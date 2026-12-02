@@ -149,6 +149,11 @@ void AAVVMGameMode::Tick(float DeltaSeconds)
 		{
 			GEditor->RequestEndPlayMap();
 		}
+		else
+		{
+			// @gdemers when running Dedicated server under separate process
+			UKismetSystemLibrary::QuitGame(this, nullptr, EQuitPreference::Quit, true);
+		}
 #else
 		Terminate();
 #endif
