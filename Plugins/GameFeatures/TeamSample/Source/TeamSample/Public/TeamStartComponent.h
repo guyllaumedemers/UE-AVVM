@@ -32,7 +32,7 @@
  *	UTeamStartComponent is a AAVVMModularPlayerStart component thats added via GFP, and act
  *	on spawn request based on GameMode Start point lookup in AGameModeBase::FindPlayerStart and AGameModeBase::ChoosePlayerStart.
  */
-UCLASS()
+UCLASS(ClassGroup=("Team"), Blueprintable, meta=(BlueprintSpawnableComponent))
 class TEAMSAMPLE_API UTeamStartComponent : public UActorComponent
 {
 	GENERATED_BODY()
