@@ -356,16 +356,8 @@ AActor* AAVVMGameMode::ChoosePlayerStart_Implementation(AController* Player)
 		return Super::ChoosePlayerStart_Implementation(Player);
 	}
 
-	// @gdemers internal context object for tracking player attempts
-	// to finding a valid start position.
-	struct FAVVMPlayerRetryTracker
-	{
-		TMap<TWeakObjectPtr<AController>/*Player*/, int32/*Counter*/> CounterPerPlayer;
-	};
-
-	static FAVVMPlayerRetryTracker PlayerRetryTracker;
-	int32& OutRetryCounter = PlayerRetryTracker.CounterPerPlayer.FindOrAdd(Player);
-
+	auto& OutCounterPair = PlayerRetryTracker.CounterPerPlayer.FindOrAdd(Player);
+	
 	// @gdemers an issue with our world setting actor. OnGameStateSet was already called, and assigned
 	WorldSetting = WorldSetting.IsValid() ? WorldSetting : Cast<AAVVMWorldSetting>(GetWorldSettings());
 	if (!ensureAlwaysMsgf(WorldSetting.IsValid(), TEXT("Failed to retrieve proper World Setting type.")))
@@ -392,13 +384,16 @@ AActor* AAVVMGameMode::ChoosePlayerStart_Implementation(AController* Player)
 	if (bResult)
 	{
 		// @gdemers safe reset counter upon finding valid spot.
-		OutRetryCounter = 0;
+		OutCounterPair.Value.Invalidate();
+		OutCounterPair.Key = 0;
 		return SpawnPoint;
 	}
 
 	const bool bCanUsePreviousStartPositionOnFailure = SpawnPointRule->CanUsePreviousStartPositionOnFailure();
 	if (bCanUsePreviousStartPositionOnFailure && Player->StartSpot.IsValid())
 	{
+		OutCounterPair.Value.Invalidate();
+		OutCounterPair.Key = 0;
 		return Player->StartSpot.Get();
 	}
 	else
@@ -412,15 +407,17 @@ AActor* AAVVMGameMode::ChoosePlayerStart_Implementation(AController* Player)
 	if (!ensureAlwaysMsgf(bCanDeferRetry,
 	                      TEXT("Couldn't find a valid APlayerStart for %s. Retrying isn't supported! We are about to close the player net connection."),
 	                      *GetNameSafe(Player)) ||
-		!ensureAlwaysMsgf(OutRetryCounter < SpawnPointRule->GetMaxNumRetry(),
+		!ensureAlwaysMsgf(OutCounterPair.Key < SpawnPointRule->GetMaxNumRetry(),
 		                  TEXT("Couldn't find a valid APlayerStart for %s. We have exceeded the allowed number of retry (%d). We are about to close the player net connection."),
 		                  *GetNameSafe(Player),
 		                  SpawnPointRule->GetMaxNumRetry()))
 	{
+		OutCounterPair.Value.Invalidate();
+		OutCounterPair.Key = 0;
+
 		UNetConnection* PlayerConnection = IsValid(Player) ? Player->GetNetConnection() : nullptr;
 		if (IsValid(PlayerConnection))
 		{
-			OutRetryCounter = 0;
 			PlayerConnection->Close();
 		}
 
@@ -436,15 +433,20 @@ AActor* AAVVMGameMode::ChoosePlayerStart_Implementation(AController* Player)
 		}
 	};
 
-	FTimerHandle OutHandle;
-	GetWorldTimerManager().SetTimer(OutHandle,
+	GetWorldTimerManager().SetTimer(OutCounterPair.Value,
 	                                FTimerDelegate::CreateWeakLambda(this, OnStartPosition, this, Player),
 	                                SpawnPointRule->GetRetryRate(),
 	                                false);
 
 	// @gdemers increment counter so we can eventually timeout on failure.
-	OutRetryCounter += 1;
+	OutCounterPair.Key += 1;
 	return Super::ChoosePlayerStart_Implementation(Player);
+}
+
+bool AAVVMGameMode::ShouldSpawnAtStartSpot(AController* Player)
+{
+	auto& OutCounterPair = PlayerRetryTracker.CounterPerPlayer.FindOrAdd(Player);
+	return (false == OutCounterPair.Value.IsValid()) && Super::ShouldSpawnAtStartSpot(Player);
 }
 
 APawn* AAVVMGameMode::SpawnDefaultPawnFor_Implementation(AController* NewPlayer, AActor* StartSpot)
@@ -454,15 +456,7 @@ APawn* AAVVMGameMode::SpawnDefaultPawnFor_Implementation(AController* NewPlayer,
 		return Super::SpawnDefaultPawnFor_Implementation(NewPlayer, StartSpot);
 	}
 
-	// @gdemers internal context object for tracking player attempts
-	// to spawning the default pawn tie to this PC.
-	struct FAVVMPlayerRetryTracker
-	{
-		TMap<TWeakObjectPtr<AController>/*Player*/, int32/*Counter*/> CounterPerPlayer;
-	};
-
-	static FAVVMPlayerRetryTracker PlayerRetryTracker;
-	int32& OutRetryCounter = PlayerRetryTracker.CounterPerPlayer.FindOrAdd(NewPlayer);
+	auto& OutCounterPair = PlayerRetryTracker.CounterPerPlayer.FindOrAdd(NewPlayer);
 
 	// @gdemers we expect users to implement their own spawn process based on project defined rules.
 	if (!ensureAlwaysMsgf(WorldSetting.IsValid(), TEXT("Failed to retrieve proper World Setting type.")))
@@ -482,19 +476,23 @@ APawn* AAVVMGameMode::SpawnDefaultPawnFor_Implementation(AController* NewPlayer,
 	const bool bHasMetRequirements = DefaultPawnSpawnRule->Predicate_HasMetDefaultPawnSpawnRequirements(this, Cast<APlayerController>(NewPlayer));
 	if (bHasMetRequirements)
 	{
+		OutCounterPair.Value.Invalidate();
+		OutCounterPair.Key = 0;
 		// @gdemers spawn the default pawn as normal. we have met all conditions, and are ready to play safely.
 		return Super::SpawnDefaultPawnFor_Implementation(NewPlayer, StartSpot);
 	}
 
-	if (!ensureAlwaysMsgf(OutRetryCounter < DefaultPawnSpawnRule->GetMaxNumRetry(),
+	if (!ensureAlwaysMsgf(OutCounterPair.Key < DefaultPawnSpawnRule->GetMaxNumRetry(),
 	                      TEXT("Couldn't spawn the default pawn for %s. We have exceeded the allowed number of retry (%d). We are about to close the player net connection."),
 	                      *GetNameSafe(NewPlayer),
 	                      DefaultPawnSpawnRule->GetMaxNumRetry()))
 	{
+		OutCounterPair.Value.Invalidate();
+		OutCounterPair.Key = 0;
+
 		UNetConnection* PlayerConnection = IsValid(NewPlayer) ? NewPlayer->GetNetConnection() : nullptr;
 		if (IsValid(PlayerConnection))
 		{
-			OutRetryCounter = 0;
 			PlayerConnection->Close();
 		}
 
@@ -511,14 +509,13 @@ APawn* AAVVMGameMode::SpawnDefaultPawnFor_Implementation(AController* NewPlayer,
 	};
 
 	// @gdemers defer request until we have met all proper requirements.
-	FTimerHandle OutHandle;
-	GetWorldTimerManager().SetTimer(OutHandle,
+	GetWorldTimerManager().SetTimer(OutCounterPair.Value,
 	                                FTimerDelegate::CreateWeakLambda(this, OnRestartPlayerDeferred, this, NewPlayer),
 	                                DefaultPawnSpawnRule->GetRetryRate(),
 	                                false);
 
 	// @gdemers increment counter so we can eventually timeout on failure.
-	OutRetryCounter += 1;
+	OutCounterPair.Key += 1;
 	return nullptr;
 }
 

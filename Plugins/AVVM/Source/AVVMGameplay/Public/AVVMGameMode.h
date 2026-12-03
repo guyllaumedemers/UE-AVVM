@@ -116,10 +116,10 @@ protected:
 	virtual bool ReadyToStartMatch_Implementation() override;
 	virtual bool ReadyToEndMatch_Implementation() override;
 	virtual bool HasMatchEnded() const override;
-	
+
 	virtual void StartMatch() override;
 	virtual void EndMatch() override;
-	
+
 	UFUNCTION(CallInEditor)
 	void OnGameStateSet(AGameStateBase* NewGameState);
 
@@ -130,9 +130,10 @@ protected:
 
 	void RegisterPlayerWithAuthoritativeSubsystem(const APlayerState* NewPlayer) const;
 	void UnregisterPlayerFromAuthoritativeSubsystem(const APlayerState* NewPlayer) const;
-	
+
 	// @gdemers handle pawn creation failure, and spawn location. (pawn configuration should be handled within component base systems)
 	virtual AActor* ChoosePlayerStart_Implementation(AController* Player) override;
+	virtual bool ShouldSpawnAtStartSpot(AController* Player) override;
 	virtual APawn* SpawnDefaultPawnFor_Implementation(AController* NewPlayer, AActor* StartSpot) override;
 	virtual bool PlayerCanRestart_Implementation(APlayerController* Player) override;
 	virtual void FailedToRestartPlayer(AController* NewPlayer) override;
@@ -148,7 +149,7 @@ protected:
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Designers")
 	bool bShouldDeferDefaultPawnCreation{false};
-	
+
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Designers")
 	FAVVMGameModeRuleTagAggregator RuleTagAggregator{};
 
@@ -163,11 +164,18 @@ protected:
 	UPROPERTY(Transient, BlueprintReadOnly)
 	TArray<FString> FailedProjectOrPluginGameModeAdditiveOptions{};
 
+	// @gdemers internal context object for tracking player attempts
+	// to finding a valid start position.
+	struct FAVVMPlayerRetryTracker
+	{
+		TMap<TWeakObjectPtr<AController>/*Player*/, TPair<int32/*Counter*/, FTimerHandle>> CounterPerPlayer;
+	} PlayerRetryTracker;
+
 private:
 	void Terminate();
 	virtual void TerminateDedicatedServer();
 	virtual void TerminateListenServer();
 	virtual void RecycleProcess();
-	
+
 	friend class UAVVMGameModeAdditiveUtils;
 };
