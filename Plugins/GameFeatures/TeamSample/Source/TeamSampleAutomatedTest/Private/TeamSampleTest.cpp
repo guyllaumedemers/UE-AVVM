@@ -25,14 +25,11 @@
 #include "AVVMWorldSetting.h"
 #include "EngineUtils.h"
 #include "GameStateTeamComponent.h"
-#include "NativeGameplayTags.h"
 #include "TeamRule.h"
 #include "TimerManager.h"
 #include "Backend/AVVMOnlinePlayerProxy.h"
 #include "Kismet/GameplayStatics.h"
-
-// @gdemers WARNING : Careful about Server-Client mismatch. Server grants tags so this module has to be available there.
-UE_DEFINE_GAMEPLAY_TAG(AUTOMATED_TEST_TAG_WORLD_RULE_TEAM, "WorldRule.Team");
+#include "Tags/TeamTags.h"
 
 void ATeamSampleTest::PrepareTest()
 {
@@ -46,7 +43,7 @@ void ATeamSampleTest::PrepareTest()
 
 	WorldSetting = TestSetting;
 
-	const bool bShouldCreateRule = TestSetting->ShouldCreatePluginRule(AUTOMATED_TEST_TAG_WORLD_RULE_TEAM);
+	const bool bShouldCreateRule = TestSetting->ShouldCreatePluginRule(TAG_WORLD_RULE_TEAM);
 	AssertEqual_Bool(bShouldCreateRule, true, TEXT("Expect \"AUTOMATED_TEST_TAG_WORLD_RULE_TEAM\" to be referenced in World Settings."));
 }
 
@@ -144,7 +141,7 @@ void ATeamSampleTest::RequestRuleUntilAvailable()
 		return;
 	}
 
-	const auto* TestRule = TestSettings->GetRule<UTeamRule>(AUTOMATED_TEST_TAG_WORLD_RULE_TEAM);
+	const auto* TestRule = TestSettings->GetRule<UTeamRule>(TAG_WORLD_RULE_TEAM);
 	if (IsValid(TestRule))
 	{
 		TeamRule = TestRule;

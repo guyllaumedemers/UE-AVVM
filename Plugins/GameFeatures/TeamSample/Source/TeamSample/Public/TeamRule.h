@@ -52,18 +52,18 @@ public:
 	const TArray<FGameplayTag>& GetTags() const;
 
 protected:
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Designers")
 	bool bDoesAllowForfaiting{false};
 
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, meta=(EditConditionHides="bDoesAllowForfaiting", EditCondition="!bDoesForfaitingRequireAllVotes"))
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Designers", meta=(EditConditionHides="bDoesAllowForfaiting", EditCondition="!bDoesForfaitingRequireAllVotes"))
 	bool bDoesForfaitingRequireMajorityVotes{false};
 
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, meta=(EditConditionHides="bDoesAllowForfaiting", EditCondition="!bDoesForfaitingRequireMajorityVotes"))
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Designers", meta=(EditConditionHides="bDoesAllowForfaiting", EditCondition="!bDoesForfaitingRequireMajorityVotes"))
 	bool bDoesForfaitingRequireAllVotes{false};
 
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Designers")
 	bool bDoesAllowSwitchingTeam{false};
 
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, meta=(ToolTip="Collection of tags to create teams from."))
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Designers", meta=(ToolTip="Collection of tags to create teams from."))
 	TArray<FGameplayTag> TeamTags{};
 };

@@ -132,8 +132,9 @@ protected:
 	void UnregisterPlayerFromAuthoritativeSubsystem(const APlayerState* NewPlayer) const;
 	
 	// @gdemers handle pawn creation failure, and spawn location. (pawn configuration should be handled within component base systems)
-	virtual AActor* FindPlayerStart_Implementation(AController* Player, const FString& IncomingName = L"") override;
+	virtual AActor* ChoosePlayerStart_Implementation(AController* Player) override;
 	virtual APawn* SpawnDefaultPawnFor_Implementation(AController* NewPlayer, AActor* StartSpot) override;
+	virtual bool PlayerCanRestart_Implementation(APlayerController* Player) override;
 	virtual void FailedToRestartPlayer(AController* NewPlayer) override;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Designers")

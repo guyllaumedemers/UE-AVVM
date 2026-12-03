@@ -56,6 +56,9 @@ bool UTeamSpawnSubsystem::ShouldCreateSubsystem(UObject* Outer) const
 void UTeamSpawnSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
 	Super::Initialize(Collection);
+	
+	// @gdemers authority only, see UTeamSpawnSubsystem::ShouldCreateSubsystem.
+	CreateTeamSpawnRule();
 }
 
 void UTeamSpawnSubsystem::Deinitialize()
@@ -214,8 +217,10 @@ void UTeamSpawnSubsystem::CreateTeamSpawnRule()
 	auto* WorldSettings = Cast<AAVVMWorldSetting>(World->GetWorldSettings());
 	if (IsValid(WorldSettings))
 	{
+		// @gdemers IMPORTANNT due to AAVVMGameMode::ChoosePlayerStart early execution call, we need to enforce loading rules earlier than that
+		// and rely on synchronous call instead of async, and load required rules now!
 		const auto Callback = FStreamableDelegate::CreateWeakLambda(this, OnAsyncLoadComplete, TWeakObjectPtr(this), TWeakObjectPtr(WorldSettings));
-		TeamRuleStreamableHandle = WorldSettings->AsyncLoadPluginRule(UTeamSettings::GetTeamSpawnRuleClass(), Callback);
+		WorldSettings->SyncLoadPluginRule(UTeamSettings::GetTeamSpawnRuleClass(), Callback, TeamRuleStreamableHandle);
 	}
 }
 

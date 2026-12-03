@@ -48,6 +48,14 @@ TSharedPtr<FStreamableHandle> AAVVMWorldSetting::AsyncLoadPluginRule(const TSoft
 	return UAssetManager::Get().LoadAssetList({RuleClass.ToSoftObjectPath()}, Callback);
 }
 
+void AAVVMWorldSetting::SyncLoadPluginRule(const TSoftClassPtr<UAVVMWorldRule>& RuleClass,
+                                           const FStreamableDelegate& Callback,
+                                           TSharedPtr<FStreamableHandle>& OutHandle) const
+{
+	ON_SCOPE_EXIT { Callback.ExecuteIfBound(); };
+	OutHandle = UAssetManager::GetStreamableManager().RequestSyncLoad({RuleClass.ToSoftObjectPath()});
+}
+
 const UAVVMWorldRule* AAVVMWorldSetting::GetRule(const FGameplayTag& RuleTag) const
 {
 	if (!RuleTag.IsValid())

@@ -266,10 +266,17 @@ void AAVVMGameMode::EndMatch()
 
 void AAVVMGameMode::OnGameStateSet(AGameStateBase* NewGameState)
 {
-	if (IsValid(NewGameState))
+	if (!IsValid(NewGameState))
 	{
-		WorldSetting = Cast<AAVVMWorldSetting>(NewGameState->GetWorldSettings());
+		return;
 	}
+
+	WorldSetting = Cast<AAVVMWorldSetting>(NewGameState->GetWorldSettings());
+
+	AVVM_LOGGER_LOG(LogGameplay,
+	                this,
+	                WorldSetting.Get(),
+	                TEXT("WorldSetting assigned."));
 }
 
 void AAVVMGameMode::PreLogin(const FString& Options, const FString& Address, const FUniqueNetIdRepl& UniqueId, FString& ErrorMessage)
@@ -345,13 +352,13 @@ void AAVVMGameMode::UnregisterPlayerFromAuthoritativeSubsystem(const APlayerStat
 	}
 }
 
-AActor* AAVVMGameMode::FindPlayerStart_Implementation(AController* Player, const FString& IncomingName)
+AActor* AAVVMGameMode::ChoosePlayerStart_Implementation(AController* Player)
 {
 	if (!bShouldUseCustomPlayerStartPositionFilters)
 	{
-		return Super::FindPlayerStart_Implementation(Player, IncomingName);
+		return Super::ChoosePlayerStart_Implementation(Player);
 	}
-	
+
 	// @gdemers internal context object for tracking player attempts
 	// to finding a valid start position.
 	struct FAVVMPlayerRetryTracker
@@ -362,6 +369,8 @@ AActor* AAVVMGameMode::FindPlayerStart_Implementation(AController* Player, const
 	static FAVVMPlayerRetryTracker PlayerRetryTracker;
 	int32& OutRetryCounter = PlayerRetryTracker.CounterPerPlayer.FindOrAdd(Player);
 
+	// @gdemers an issue with our world setting actor. OnGameStateSet was already called, and assigned
+	WorldSetting = WorldSetting.IsValid() ? WorldSetting : Cast<AAVVMWorldSetting>(GetWorldSettings());
 	if (!ensureAlwaysMsgf(WorldSetting.IsValid(), TEXT("Failed to retrieve proper World Setting type.")))
 	{
 		return nullptr;
@@ -438,7 +447,7 @@ AActor* AAVVMGameMode::FindPlayerStart_Implementation(AController* Player, const
 
 	// @gdemers increment counter so we can eventually timeout on failure.
 	OutRetryCounter += 1;
-	return nullptr;
+	return Super::ChoosePlayerStart_Implementation(Player);
 }
 
 APawn* AAVVMGameMode::SpawnDefaultPawnFor_Implementation(AController* NewPlayer, AActor* StartSpot)
@@ -514,6 +523,14 @@ APawn* AAVVMGameMode::SpawnDefaultPawnFor_Implementation(AController* NewPlayer,
 	// @gdemers increment counter so we can eventually timeout on failure.
 	OutRetryCounter += 1;
 	return nullptr;
+}
+
+bool AAVVMGameMode::PlayerCanRestart_Implementation(APlayerController* Player)
+{
+	// @gdemers need better control over the ordering issue unreal has put in place for respawning players.
+	// AGameMode::HandleMatchHasStarted() invoke RestartPlayer before the WorldSetting has begun player which is problematic,
+	// we can however defer this here!
+	return WorldSetting.IsValid() && Super::PlayerCanRestart_Implementation(Player);
 }
 
 void AAVVMGameMode::FailedToRestartPlayer(AController* NewPlayer)

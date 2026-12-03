@@ -76,6 +76,10 @@ public:
 	TSharedPtr<FStreamableHandle> AsyncLoadPluginRule(const TSoftClassPtr<UAVVMWorldRule>& RuleClass,
 	                                                  const FStreamableDelegate& Callback) const;
 
+	void SyncLoadPluginRule(const TSoftClassPtr<UAVVMWorldRule>& RuleClass,
+	                        const FStreamableDelegate& Callback,
+	                        TSharedPtr<FStreamableHandle>& OutHandle) const;
+
 	template <typename TRule>
 	const TRule* GetOrCreatePluginRule(const FGameplayTag& RuleTag,
 	                                   const UClass* RuleClass);
