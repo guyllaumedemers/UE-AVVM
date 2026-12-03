@@ -24,10 +24,7 @@
 #include "BatchingRule.h"
 #include "BatchingSubsystem.h"
 #include "EngineUtils.h"
-#include "NativeGameplayTags.h"
-
-// @gdemers WARNING : Careful about Server-Client mismatch. Server grants tags so this module has to be available there.
-UE_DEFINE_GAMEPLAY_TAG(AUTOMATED_TEST_TAG_WORLD_RULE_BATCHING, "WorldRule.Batching");
+#include "Tags/BatchTags.h"
 
 void ABatchSampleTest::PrepareTest()
 {
@@ -41,7 +38,7 @@ void ABatchSampleTest::PrepareTest()
 
 	WorldSetting = TestSetting;
 
-	const bool bShouldCreateRule = TestSetting->ShouldCreatePluginRule(AUTOMATED_TEST_TAG_WORLD_RULE_BATCHING);
+	const bool bShouldCreateRule = TestSetting->ShouldCreatePluginRule(TAG_WORLD_RULE_BATCHING);
 	AssertEqual_Bool(bShouldCreateRule, true, TEXT("Expect \"AUTOMATED_TEST_TAG_WORLD_RULE_BATCHING\" to be referenced in World Settings."));
 }
 
@@ -93,7 +90,7 @@ void ABatchSampleTest::RequestRuleUntilAvailable()
 		return;
 	}
 
-	const auto* TestRule = TestSettings->GetRule<UBatchingRule>(AUTOMATED_TEST_TAG_WORLD_RULE_BATCHING);
+	const auto* TestRule = TestSettings->GetRule<UBatchingRule>(TAG_WORLD_RULE_BATCHING);
 #if WITH_AUTOMATION_TESTS
 	if (IsValid(TestRule) &&
 		(TestRule->AllowedClasses.IsEmpty() || TestRule->AllowedClasses_StreamableHandle.IsValid()) &&

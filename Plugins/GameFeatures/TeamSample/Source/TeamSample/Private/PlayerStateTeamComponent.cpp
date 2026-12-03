@@ -21,7 +21,6 @@
 
 #include "AVVMLogger.h"
 #include "DoesTeamProviderSupportExecution.h"
-#include "NativeGameplayTags.h"
 #include "TeamObject.h"
 #include "TeamSampleModule.h"
 #include "GameFramework/GameStateBase.h"
@@ -29,9 +28,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "Net/UnrealNetwork.h"
 #include "Net/Core/PushModel/PushModel.h"
-
-// @gdemers WARNING : Careful about Server-Client mismatch. Server grants tags so this module has to be available there.
-UE_DEFINE_GAMEPLAY_TAG(TAG_TEAM_OWNERSHIP_CHANGED_NOTIFICATION, "TeamSample.UIChannel.Notification.TeamOwnershipChanged");
+#include "Tags/TeamTags.h"
 
 UPlayerStateTeamComponent::UPlayerStateTeamComponent(const FObjectInitializer& ObjectInitializer)
 	: Super(ObjectInitializer)

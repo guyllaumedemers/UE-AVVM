@@ -24,11 +24,11 @@
 #include "AVVMOnlineStubDataProvider.h"
 #include "AVVMOnlineUtils.h"
 #include "AVVMPlayerState.h"
-#include "NativeGameplayTags.h"
 #include "Backend/AVVMOnlinePlayer.h"
 #include "Engine/World.h"
 #include "GameFramework/GameModeBase.h"
 #include "Kismet/GameplayStatics.h"
+#include "Tags/AVVMOnlineTags.h"
 
 int32 AAVVMGameSession::Static_GetPlayerConnectionId(const UObject* WorldContextObject,
                                                      const APlayerState* PlayerState)

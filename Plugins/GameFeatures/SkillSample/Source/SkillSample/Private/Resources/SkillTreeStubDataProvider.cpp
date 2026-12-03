@@ -26,10 +26,10 @@
 #include "SkillTreeSettings.h"
 #include "SkillTreeUtils.h"
 #include "Backend/AVVMOnlineEncodingUtils.h"
-#include "Backend/AVVMOnlinePlayer.h"
 #include "Backend/AVVMOnlineSkillTree.h"
 #include "Data/SkillTreeProviderTableRow.h"
 #include "Data/SkillTreeStubDataProviderTableRow.h"
+#include "Tags/AVVMOnlineTags.h"
 
 USkillTreeStubDataProvider::USkillTreeStubDataProvider(const FObjectInitializer& ObjectInitializer)
 	: Super(ObjectInitializer)

@@ -22,13 +22,10 @@
 #include "AVVMWorldSetting.h"
 #include "InventorySettings.h"
 #include "ItemRandomizerRule.h"
-#include "NativeGameplayTags.h"
 #include "Engine/World.h"
 #include "GameFramework/Actor.h"
 #include "GameFramework/Pawn.h"
-
-// @gdemers WARNING : Careful about Server-Client mismatch. Server grants tags so this module has to be available there.
-UE_DEFINE_GAMEPLAY_TAG(TAG_WORLD_RULE_ITEM_RANDOMIZER, "WorldRule.ItemRandomizer");
+#include "Tags/InventoryTags.h"
 
 bool UInventoryManagerSubsystem::ShouldCreateSubsystem(UObject* Outer) const
 {

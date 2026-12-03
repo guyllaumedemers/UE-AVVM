@@ -23,11 +23,8 @@
 #include "AVVMTickSchedulerRule.h"
 #include "AVVMToolkitUtils.h"
 #include "AVVMWorldSetting.h"
-#include "NativeGameplayTags.h"
 #include "TimerManager.h"
-
-// @gdemers WARNING : Careful about Server-Client mismatch. Server grants tags so this module has to be available there.
-UE_DEFINE_GAMEPLAY_TAG(TAG_WORLD_RULE_TICK_SCHEDULING, "WorldRule.TickScheduling");
+#include "Tags/AVVMGameplayTags.h"
 
 // @gdemers global console commands to be configured through user console cmd, or .ini file.
 static int32 CVarEnableTickSchedulerSubsystem = 0;

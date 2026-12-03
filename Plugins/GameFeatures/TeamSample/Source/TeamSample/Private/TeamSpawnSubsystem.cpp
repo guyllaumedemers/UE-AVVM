@@ -21,16 +21,13 @@
 
 #include "AVVMLogger.h"
 #include "AVVMWorldSetting.h"
-#include "NativeGameplayTags.h"
 #include "TeamSampleModule.h"
 #include "TeamSettings.h"
 #include "TeamSpawnRule.h"
 #include "TeamStartComponent.h"
 #include "Engine/AssetManager.h"
 #include "Engine/StreamableManager.h"
-
-// @gdemers WARNING : Careful about Server-Client mismatch. Server grants tags so this module has to be available there.
-UE_DEFINE_GAMEPLAY_TAG(TAG_WORLD_RULE_TEAMSPAWNING, "WorldRule.TeamSpawning");
+#include "Tags/TeamTags.h"
 
 bool UTeamSpawnSubsystem::ShouldCreateSubsystem(UObject* Outer) const
 {

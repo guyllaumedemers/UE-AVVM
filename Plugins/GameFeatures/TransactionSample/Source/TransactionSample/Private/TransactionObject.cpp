@@ -23,7 +23,6 @@
 #include "AVVMNotificationSubsystem.h"
 #include "AVVMToolkitUtils.h"
 #include "DoesTransactionProviderSupportIdentifier.h"
-#include "NativeGameplayTags.h"
 #include "TransactionSampleModule.h"
 #include "Dom/JsonObject.h"
 #include "Engine/Engine.h"
@@ -32,9 +31,7 @@
 #include "GameFramework/PlayerState.h"
 #include "Net/UnrealNetwork.h"
 #include "Payloads/AVVMComplexPayloads.h"
-
-// @gdemers WARNING : Careful about Server-Client mismatch. Server grants tags so this module has to be available there.
-UE_DEFINE_GAMEPLAY_TAG(TAG_TRANSACTION_NOTIFICATION, "TransactionSample.UIChannel.Notification.Transaction");
+#include "Tags/TransactionTags.h"
 
 FTransactionObject::FTransactionObject(const ETransactionType NewTransactionType,
                                        FString&& NewPayload,

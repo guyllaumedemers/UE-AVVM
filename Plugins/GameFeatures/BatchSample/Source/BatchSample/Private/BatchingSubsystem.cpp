@@ -27,13 +27,10 @@
 #include "BatchingRule.h"
 #include "BatchSampleModule.h"
 #include "BatchSettings.h"
-#include "NativeGameplayTags.h"
 #include "TimerManager.h"
 #include "Engine/StreamableManager.h"
 #include "Engine/World.h"
-
-// @gdemers WARNING : Careful about Server-Client mismatch. Server grants tags so this module has to be available there.
-UE_DEFINE_GAMEPLAY_TAG(TAG_WORLD_RULE_BATCHING, "WorldRule.Batching");
+#include "Tags/BatchTags.h"
 
 bool UBatchingSubsystem::ShouldCreateSubsystem(UObject* Outer) const
 {

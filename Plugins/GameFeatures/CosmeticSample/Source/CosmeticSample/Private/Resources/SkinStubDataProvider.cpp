@@ -20,6 +20,7 @@
 #include "Resources/SkinStubDataProvider.h"
 
 #include "Backend/AVVMOnlinePlayer.h"
+#include "Tags/AVVMOnlineTags.h"
 
 USkinStubDataProvider::USkinStubDataProvider(const FObjectInitializer& ObjectInitializer)
 	: Super(ObjectInitializer)

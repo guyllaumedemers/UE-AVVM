@@ -28,9 +28,9 @@
 #include "StorageHelper.h"
 #include "Backend/AVVMOnlineEncodingUtils.h"
 #include "Backend/AVVMOnlineInventory.h"
-#include "Backend/AVVMOnlinePlayer.h"
 #include "Data/InventoryProviderTableRow.h"
 #include "Data/InventoryStubDataProviderTableRow.h"
+#include "Tags/AVVMOnlineTags.h"
 
 UInventoryStubDataProvider::UInventoryStubDataProvider(const FObjectInitializer& ObjectInitializer)
 	: Super(ObjectInitializer)

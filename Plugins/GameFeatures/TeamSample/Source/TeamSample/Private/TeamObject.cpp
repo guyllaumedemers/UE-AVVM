@@ -23,7 +23,6 @@
 #include "AVVMOnlineModule.h"
 #include "AVVMOnlineUtils.h"
 #include "AVVMOnlinePlayerStringParser.h"
-#include "NativeGameplayTags.h"
 #include "PlayerStateTeamComponent.h"
 #include "TeamRule.h"
 #include "TeamSampleModule.h"
@@ -31,9 +30,7 @@
 #include "GameFramework/PlayerState.h"
 #include "Net/UnrealNetwork.h"
 #include "Net/Core/PushModel/PushModel.h"
-
-// @gdemers WARNING : Careful about Server-Client mismatch. Server grants tags so this module has to be available there.
-UE_DEFINE_GAMEPLAY_TAG(TAG_TEAM_COMPOSITION_CHANGED_NOTIFICATION, "TeamSample.UIChannel.Notification.TeamCompositionChanged");
+#include "Tags/TeamTags.h"
 
 FTeamPayload::FTeamPayload(const TArray<FString>& NewPlayerUniqueNetIds,
                            const FGameplayTag& NewTeamTag)

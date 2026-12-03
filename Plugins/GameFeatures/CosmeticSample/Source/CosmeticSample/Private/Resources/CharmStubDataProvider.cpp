@@ -20,6 +20,7 @@
 #include "Resources/CharmStubDataProvider.h"
 
 #include "Backend/AVVMOnlinePlayer.h"
+#include "Tags/AVVMOnlineTags.h"
 
 UCharmStubDataProvider::UCharmStubDataProvider(const FObjectInitializer& ObjectInitializer)
 	: Super(ObjectInitializer)

@@ -25,7 +25,6 @@
 #include "AVVMNotificationSubsystem.h"
 #include "AVVMPlayerState.h"
 #include "AVVMWorldSetting.h"
-#include "NativeGameplayTags.h"
 #include "TeamObject.h"
 #include "TeamRule.h"
 #include "TeamSampleModule.h"
@@ -37,11 +36,7 @@
 #include "Net/UnrealNetwork.h"
 #include "Net/Core/PushModel/PushModel.h"
 #include "Tags/AVVMGameplayTags.h"
-
-// @gdemers WARNING : Careful about Server-Client mismatch. Server grants tags so this module has to be available there.
-UE_DEFINE_GAMEPLAY_TAG(TAG_WORLD_RULE_TEAM, "WorldRule.Team");
-UE_DEFINE_GAMEPLAY_TAG(TAG_TEAM_DESTROYED_NOTIFICATION, "TeamSample.UIChannel.Notification.TeamDestroyed");
-UE_DEFINE_GAMEPLAY_TAG(TAG_TEAM_CREATED_NOTIFICATION, "TeamSample.UIChannel.Notification.TeamCreated");
+#include "Tags/TeamTags.h"
 
 UGameStateTeamComponent::UGameStateTeamComponent(const FObjectInitializer& ObjectInitializer)
 	: Super(ObjectInitializer)
@@ -376,7 +371,7 @@ void UGameStateTeamComponent::OnRep_OnTeamChanged(const TArray<UTeamObject*>& Ol
 		FAVVMNotificationContextArgs ContextArgs;
 		ContextArgs.ChannelTag = TAG_TEAM_DESTROYED_NOTIFICATION;
 		ContextArgs.Payload = OldTeam->GetTeamPayload();
-		ContextArgs.Target = nullptr;
+		ContextArgs.Target = OwningOuter.Get();
 		UAVVMNotificationSubsystem::Static_BroadcastChannel(this, ContextArgs);
 	}
 
@@ -390,7 +385,7 @@ void UGameStateTeamComponent::OnRep_OnTeamChanged(const TArray<UTeamObject*>& Ol
 		FAVVMNotificationContextArgs ContextArgs;
 		ContextArgs.ChannelTag = TAG_TEAM_CREATED_NOTIFICATION;
 		ContextArgs.Payload = NewTeam->GetTeamPayload();
-		ContextArgs.Target = nullptr;
+		ContextArgs.Target = OwningOuter.Get();
 		UAVVMNotificationSubsystem::Static_BroadcastChannel(this, ContextArgs);
 	}
 }
