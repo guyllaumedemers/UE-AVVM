@@ -96,18 +96,18 @@ class AVVMGAMEPLAY_API AAVVMGameMode : public AModularGameMode,
 {
 	GENERATED_BODY()
 
-	static FOnPlayerReadyForUnregistrationDelegate OnPlayerReadyForUnregistration;
-	static FOnPlayerReadyForRegistrationDelegate OnPlayerReadyForRegistration;
+	FOnPlayerReadyForUnregistrationDelegate OnPlayerReadyForUnregistration;
+	FOnPlayerReadyForRegistrationDelegate OnPlayerReadyForRegistration;
 
 public:
 	AAVVMGameMode(const FObjectInitializer& ObjectInitializer);
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
-	
+
 	bool GetCVarValue_ForceMatchEnding() const;
-	
-	static FOnPlayerReadyForUnregistrationDelegate& GetOnPlayerReadyForUnregistration();
-	static FOnPlayerReadyForRegistrationDelegate& GetOnPlayerReadyForRegistration();
+
+	FOnPlayerReadyForUnregistrationDelegate& GetOnPlayerReadyForUnregistration();
+	FOnPlayerReadyForRegistrationDelegate& GetOnPlayerReadyForRegistration();
 
 protected:
 	virtual void InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage) override;

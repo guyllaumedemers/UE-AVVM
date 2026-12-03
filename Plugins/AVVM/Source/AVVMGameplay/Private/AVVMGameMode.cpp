@@ -40,9 +40,6 @@
 #include "Rules/AVVMPostMatchEndingRule.h"
 #include "Rules/AVVMSpawnPointRule.h"
 
-FOnPlayerReadyForUnregistrationDelegate AAVVMGameMode::OnPlayerReadyForUnregistration;
-FOnPlayerReadyForRegistrationDelegate AAVVMGameMode::OnPlayerReadyForRegistration;
-
 AAVVMGameMode::AAVVMGameMode(const FObjectInitializer& ObjectInitializer)
 	: Super(ObjectInitializer)
 {
@@ -333,7 +330,7 @@ void AAVVMGameMode::RegisterPlayerWithAuthoritativeSubsystem(const APlayerState*
 	if (ensureAlwaysMsgf(UniqueNetIdPtr.IsValid(), TEXT("Attempting to Register with an invalid UniqueNetId.")))
 	{
 		// @gdemers IMPORTANT UAVVMNotificationSubsystem cannot be used here as we are targeting Subsystems and not actors.
-		GetOnPlayerReadyForRegistration().Broadcast(*UniqueNetIdPtr, NewPlayer);
+		const_cast<AAVVMGameMode*>(this)->GetOnPlayerReadyForRegistration().Broadcast(*UniqueNetIdPtr, NewPlayer);
 	}
 }
 
@@ -348,7 +345,7 @@ void AAVVMGameMode::UnregisterPlayerFromAuthoritativeSubsystem(const APlayerStat
 	if (ensureAlwaysMsgf(UniqueNetIdPtr.IsValid(), TEXT("Attempting to Unregister with an invalid UniqueNetId.")))
 	{
 		// @gdemers IMPORTANT UAVVMNotificationSubsystem cannot be used here as we are targeting Subsystems and not actors.
-		GetOnPlayerReadyForUnregistration().Broadcast(*UniqueNetIdPtr, NewPlayer);
+		const_cast<AAVVMGameMode*>(this)->GetOnPlayerReadyForUnregistration().Broadcast(*UniqueNetIdPtr, NewPlayer);
 	}
 }
 
