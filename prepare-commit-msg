@@ -2,19 +2,22 @@
 COMMIT_MSG_FILE=$1
 COMMIT_SOURCE=$2
 
-if [ -z "$COMMIT_SOURCE" ] || [ "$COMMIT_SOURCE" = "template" ]; then
+if [ -z "$COMMIT_SOURCE" ] || [ "$COMMIT_SOURCE" = "template" ] || [ "$COMMIT_SOURCE" = "commit" ]; then
   BRANCH=$(git symbolic-ref --short HEAD 2>/dev/null || echo "detached-head")
   OWNER=$(git config user.name)
-  TIMESTAMP=$(date +"%Y-%m-%d %H:%M %Z")
+  TIMESTAMP=$(TZ="${TZ:-UTC}" date +"%Y-%m-%d %H:%M %Z")
 
-  # Escape & and | so sed treats replacement values literally
-  ESC_BRANCH=$(printf '%s' "$BRANCH" | sed 's/[&|]/\\&/g')
-  ESC_OWNER=$(printf '%s' "$OWNER" | sed 's/[&|]/\\&/g')
-  ESC_TIMESTAMP=$(printf '%s' "$TIMESTAMP" | sed 's/[&|]/\\&/g')
+  # Escape &, |, and \ so sed treats replacement values literally
+  ESC_BRANCH=$(printf '%s' "$BRANCH" | sed 's/[&|\\]/\\&/g')
+  ESC_OWNER=$(printf '%s' "$OWNER" | sed 's/[&|\\]/\\&/g')
+  ESC_TIMESTAMP=$(printf '%s' "$TIMESTAMP" | sed 's/[&|\\]/\\&/g')
 
-  sed -i \
+  TMP_FILE="${COMMIT_MSG_FILE}.tmp.$$"
+
+  sed \
     -e "s|<branch-name>|$ESC_BRANCH|g" \
     -e "s|<author-name or @handle>|$ESC_OWNER|g" \
-    -e "s|<YYYY-MM-DD HH:MM [TZ]>|$ESC_TIMESTAMP|g" \
-    "$COMMIT_MSG_FILE"
+    -e "s|<YYYY-MM-DD HH:MM UTC>|$ESC_TIMESTAMP|g" \
+    -e "s|^Timestamp: .*|Timestamp: $ESC_TIMESTAMP|g" \
+    "$COMMIT_MSG_FILE" > "$TMP_FILE" && mv "$TMP_FILE" "$COMMIT_MSG_FILE"
 fi
