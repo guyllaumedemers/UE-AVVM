@@ -24,28 +24,30 @@ EDataValidationResult UAVVMDefaultPawnSpawnRule::IsDataValid(class FDataValidati
 {
 	EDataValidationResult Result = CombineDataValidationResults(Super::IsDataValid(Context), EDataValidationResult::Valid);
 
-	if (SpawnConditionTags.IsEmpty())
+	if (bShouldOverridePlayerAnimation && OverrideAnimationClass.IsNull())
 	{
 		Result = EDataValidationResult::Invalid;
-		Context.AddError(NSLOCTEXT("UAVVMDefaultPawnSpawnRule", "", "Default Pawn Spawn Conditions are undefined. You should review the dependent property values."));
+		Context.AddError(NSLOCTEXT("UTeamSpawnRule", "", "AnimationOverride missing. No valid TSoftClassPtr specified!"));
 	}
 
-	if ((RetryRate <= 0.f) || (MaxNumRetry <= 0))
+	if (bShouldAttachVfxOnSpawn && VfxClassesOnSpawn.IsEmpty())
 	{
 		Result = EDataValidationResult::Invalid;
-		Context.AddError(NSLOCTEXT("UAVVMDefaultPawnSpawnRule", "", "Retry flag is enabled. You should review the dependent property values."));
+		Context.AddError(NSLOCTEXT("UTeamSpawnRule", "", "VfxOnSpawn is empty."));
+	}
+
+	if (bShouldPlayAudioCueOnSpawn && AudioOnSpawn.IsEmpty())
+	{
+		Result = EDataValidationResult::Invalid;
+		Context.AddError(NSLOCTEXT("UTeamSpawnRule", "", "AudioOnSpawn is empty."));
+	}
+
+	if (bShouldApplyCameraModifier && SpawnCameraModifierClass.IsNull())
+	{
+		Result = EDataValidationResult::Invalid;
+		Context.AddError(NSLOCTEXT("UTeamSpawnRule", "", "SpawnCameraModifier missing. No valid TSoftClassPtr specified!"));
 	}
 
 	return Result;
 }
 #endif
-
-float UAVVMDefaultPawnSpawnRule::GetRetryRate() const
-{
-	return RetryRate;
-}
-
-int32 UAVVMDefaultPawnSpawnRule::GetMaxNumRetry() const
-{
-	return MaxNumRetry;
-}

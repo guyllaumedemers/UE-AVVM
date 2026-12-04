@@ -80,6 +80,7 @@ public class AVVMGameplay : ModuleRules
 				"ModularGameplayActors",
 				"ModelViewViewModel",
 				"NetCore",
+				"Niagara"
 			}
 		);
 

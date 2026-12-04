@@ -30,10 +30,6 @@
 
 #include "TeamSpawnRule.generated.h"
 
-class AController;
-class UAnimInstance;
-class UCameraModifier;
-class UNiagaraSystem;
 class UTeamSpawnSubsystem;
 class UTeamStartComponent;
 
@@ -95,14 +91,11 @@ public:
 /**
  *	Class description:
  *
- *	UTeamSpawnRule is a Rule referenced in AVVMWorldSettings. This system defines behaviour specific
+ *	UTeamSpawnRule is a Rule referenced in AVVMWorldSettings. This system defines behavior specific
  *	to level spawn locations.
  *
  *	This can be used to define conditions for spawning a player in a lobby or during gameplay, and
- *	apply the modified output state during the spawning process to the ACharacter involved.
- *
- *	Example : Disabling movement in a static lobby, but still using the same ACharacter as gameplay
- *	so to use Abilities, loadout, etc...
+ *	weight location selection based on project specific systems.
  */
 UCLASS()
 class TEAMSAMPLE_API UTeamSpawnRule : public UAVVMSpawnPointRetrySearchRule
@@ -116,7 +109,7 @@ public:
 
 	const TArray<TSoftClassPtr<UTeamSpawnCondition>>& GetSpawnConditionClasses() const;
 	const TSoftClassPtr<UTeamSpawnWeightRule>& GetSpawnWeightRuleClass() const;
-	
+
 	// @gdemers override to handle call to UTeamSpawnSubsystem::TryGetPlayerStart from
 	// with AVVMGameMode::FindPlayerStart.
 	virtual bool Predicate_GetSpawnPoint_Implementation(const TArray<AActor*>& SpawnPoints,
@@ -124,35 +117,6 @@ public:
 	                                                    AActor*& OutActor) const override;
 
 protected:
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Designers", meta=(ToolTip="True in most case, certain lobbies require static players and run simple animation."))
-	bool bShouldEnableMovement{true};
-
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Designers")
-	bool bShouldOverridePlayerAnimation{false};
-
-	// @gdemers to play an ability during the spawn process on top of your output pose, as you would during character selection,
-	// we suggest using AnimNotify embedded in the anim sequences.
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Designers", meta=(EditCondition="bShouldOverridePlayerAnimation"))
-	TSoftClassPtr<UAnimInstance> OverrideAnimationClass = nullptr;
-
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Designers")
-	bool bShouldAttachVfxOnSpawn{false};
-
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Designers", meta=(ToolTip="To spawn vfx at anchor on a Skeleton Socket or other source type.", EditCondition="bShouldAttachVfxOnSpawn"))
-	TMap<FName/*Socket FName*/, TSoftClassPtr<UNiagaraSystem>> VfxClassesOnSpawn{};
-
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Designers")
-	bool bShouldPlayAudioCueOnSpawn{false};
-
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Designers", meta=(EditCondition="bShouldPlayAudioCueOnSpawn"))
-	TMap<FGameplayTag/*Src type*/, FGameplayTag/*Audio cue tag*/> AudioOnSpawn{};
-
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Designers")
-	bool bShouldApplyCameraModifier{false};
-
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Designers", meta=(EditCondition="bShouldApplyCameraModifier"))
-	TSoftClassPtr<UCameraModifier> SpawnCameraModifierClass = nullptr;
-
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Designers")
 	bool bShouldCheckConditionsBeforeSpawn{false};
 

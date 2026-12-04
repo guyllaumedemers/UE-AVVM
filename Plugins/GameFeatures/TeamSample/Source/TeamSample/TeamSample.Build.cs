@@ -59,7 +59,6 @@ public class TeamSample : ModuleRules
 			new string[]
 			{
 				"NetCore",
-				"Niagara"
 			}
 		);
 	}

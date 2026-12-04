@@ -27,6 +27,7 @@
 #if WITH_EDITOR
 #include "Editor.h"
 #endif
+#include "AVVMGameSession.h"
 #include "TimerManager.h"
 #include "Engine/NetConnection.h"
 #include "GameFramework/CheatManagerDefines.h"
@@ -358,8 +359,7 @@ AActor* AAVVMGameMode::ChoosePlayerStart_Implementation(AController* Player)
 
 	auto& OutCounterPair = PlayerRetryTracker.CounterPerPlayer.FindOrAdd(Player);
 	
-	// @gdemers an issue with our world setting actor. OnGameStateSet was already called, and assigned
-	WorldSetting = WorldSetting.IsValid() ? WorldSetting : Cast<AAVVMWorldSetting>(GetWorldSettings());
+	// @gdemers we expect users to implement their own spawn process based on project defined rules.
 	if (!ensureAlwaysMsgf(WorldSetting.IsValid(), TEXT("Failed to retrieve proper World Setting type.")))
 	{
 		return nullptr;
@@ -415,10 +415,10 @@ AActor* AAVVMGameMode::ChoosePlayerStart_Implementation(AController* Player)
 		OutCounterPair.Value.Invalidate();
 		OutCounterPair.Key = 0;
 
-		UNetConnection* PlayerConnection = IsValid(Player) ? Player->GetNetConnection() : nullptr;
-		if (IsValid(PlayerConnection))
+		auto* NewGameSession = Cast<AAVVMGameSession>(GameSession);
+		if (IsValid(NewGameSession))
 		{
-			PlayerConnection->Close();
+			NewGameSession->KickPlayer(Cast<APlayerController>(Player), FText::FromString(TEXT("Failed to Choose Player Start")));
 		}
 
 		return nullptr;
@@ -456,8 +456,6 @@ APawn* AAVVMGameMode::SpawnDefaultPawnFor_Implementation(AController* NewPlayer,
 		return Super::SpawnDefaultPawnFor_Implementation(NewPlayer, StartSpot);
 	}
 
-	auto& OutCounterPair = PlayerRetryTracker.CounterPerPlayer.FindOrAdd(NewPlayer);
-
 	// @gdemers we expect users to implement their own spawn process based on project defined rules.
 	if (!ensureAlwaysMsgf(WorldSetting.IsValid(), TEXT("Failed to retrieve proper World Setting type.")))
 	{
@@ -474,49 +472,9 @@ APawn* AAVVMGameMode::SpawnDefaultPawnFor_Implementation(AController* NewPlayer,
 	}
 
 	const bool bHasMetRequirements = DefaultPawnSpawnRule->Predicate_HasMetDefaultPawnSpawnRequirements(this, Cast<APlayerController>(NewPlayer));
-	if (bHasMetRequirements)
-	{
-		OutCounterPair.Value.Invalidate();
-		OutCounterPair.Key = 0;
-		// @gdemers spawn the default pawn as normal. we have met all conditions, and are ready to play safely.
-		return Super::SpawnDefaultPawnFor_Implementation(NewPlayer, StartSpot);
-	}
-
-	if (!ensureAlwaysMsgf(OutCounterPair.Key < DefaultPawnSpawnRule->GetMaxNumRetry(),
-	                      TEXT("Couldn't spawn the default pawn for %s. We have exceeded the allowed number of retry (%d). We are about to close the player net connection."),
-	                      *GetNameSafe(NewPlayer),
-	                      DefaultPawnSpawnRule->GetMaxNumRetry()))
-	{
-		OutCounterPair.Value.Invalidate();
-		OutCounterPair.Key = 0;
-
-		UNetConnection* PlayerConnection = IsValid(NewPlayer) ? NewPlayer->GetNetConnection() : nullptr;
-		if (IsValid(PlayerConnection))
-		{
-			PlayerConnection->Close();
-		}
-
-		return nullptr;
-	}
-
-	const auto OnRestartPlayerDeferred = [](const TWeakObjectPtr<AAVVMGameMode>& GameMode,
-	                                        const TWeakObjectPtr<AController>& RestartPlayer)
-	{
-		if (GameMode.IsValid())
-		{
-			GameMode->RestartPlayer(RestartPlayer.Get());
-		}
-	};
-
-	// @gdemers defer request until we have met all proper requirements.
-	GetWorldTimerManager().SetTimer(OutCounterPair.Value,
-	                                FTimerDelegate::CreateWeakLambda(this, OnRestartPlayerDeferred, this, NewPlayer),
-	                                DefaultPawnSpawnRule->GetRetryRate(),
-	                                false);
-
-	// @gdemers increment counter so we can eventually timeout on failure.
-	OutCounterPair.Key += 1;
-	return nullptr;
+	APawn* NewPawn = Super::SpawnDefaultPawnFor_Implementation(NewPlayer, StartSpot);
+	bHasMetRequirements ? DefaultPawnSpawnRule->ConfigurePlayerReadyForPlay(NewPawn) : DefaultPawnSpawnRule->ConfigurePlayerPendingForPlay(NewPawn);
+	return NewPawn;
 }
 
 bool AAVVMGameMode::PlayerCanRestart_Implementation(APlayerController* Player)

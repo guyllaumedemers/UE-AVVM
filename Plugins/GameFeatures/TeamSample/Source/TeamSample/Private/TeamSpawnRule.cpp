@@ -27,34 +27,16 @@
 EDataValidationResult UTeamSpawnRule::IsDataValid(class FDataValidationContext& Context) const
 {
 	EDataValidationResult Result = CombineDataValidationResults(Super::IsDataValid(Context), EDataValidationResult::Valid);
-	if (bShouldOverridePlayerAnimation && OverrideAnimationClass.IsNull())
-	{
-		Result = EDataValidationResult::Invalid;
-		Context.AddError(NSLOCTEXT("UTeamSpawnRule", "", "AnimationOverride missing. No valid TSoftClassPtr specified!"));
-	}
-
-	if (bShouldAttachVfxOnSpawn && VfxClassesOnSpawn.IsEmpty())
-	{
-		Result = EDataValidationResult::Invalid;
-		Context.AddError(NSLOCTEXT("UTeamSpawnRule", "", "VfxOnSpawn is empty."));
-	}
-
-	if (bShouldPlayAudioCueOnSpawn && AudioOnSpawn.IsEmpty())
-	{
-		Result = EDataValidationResult::Invalid;
-		Context.AddError(NSLOCTEXT("UTeamSpawnRule", "", "AudioOnSpawn is empty."));
-	}
-
-	if (bShouldApplyCameraModifier && SpawnCameraModifierClass.IsNull())
-	{
-		Result = EDataValidationResult::Invalid;
-		Context.AddError(NSLOCTEXT("UTeamSpawnRule", "", "SpawnCameraModifier missing. No valid TSoftClassPtr specified!"));
-	}
-
 	if (bShouldCheckConditionsBeforeSpawn && SpawnConditionClasses.IsEmpty())
 	{
 		Result = EDataValidationResult::Invalid;
 		Context.AddError(NSLOCTEXT("UTeamSpawnRule", "", "SpawnConditionClasses is empty."));
+	}
+	
+	if (bDoesSupportSpawnWeight && SpawnWeightRuleClass.IsNull())
+	{
+		Result = EDataValidationResult::Invalid;
+		Context.AddError(NSLOCTEXT("UTeamSpawnRule", "", "SpawnWeightRuleClass is missing."));
 	}
 
 	return Result;

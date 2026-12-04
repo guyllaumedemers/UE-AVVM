@@ -29,11 +29,20 @@
 
 #include "AVVMDefaultPawnSpawnRule.generated.h"
 
+class UAnimInstance;
+class UCameraModifier;
+class UNiagaraSystem;
+
 /**
  *	Class description:
  *
  *	UAVVMDefaultPawnSpawnRule is a UObject instance that define the conditions required for the AGameMode
- *	default Pawn creation.
+*	default Pawn creation.
+ *	
+ *	Example : Our loadout system is done async, and require resolving complex attachment of meshes. This is done
+ *	over multiple frames. As such, player should be hidden, or disable until fully ready.
+ *	
+ *	This can be used in both gameplay, and lobby!
  */
 UCLASS()
 class AVVMGAMEPLAY_API UAVVMDefaultPawnSpawnRule : public UAVVMWorldRule
@@ -45,24 +54,48 @@ public:
 	virtual EDataValidationResult IsDataValid(class FDataValidationContext& Context) const override;
 #endif
 
-	// @gdemers validate this user login conditions for spawning a pawn.
 	UFUNCTION(BlueprintNativeEvent)
 	bool Predicate_HasMetDefaultPawnSpawnRequirements(const AGameModeBase* GameMode, const APlayerController* PC) const;
 	virtual bool Predicate_HasMetDefaultPawnSpawnRequirements_Implementation(const AGameModeBase* GameMode, const APlayerController* PC) const PURE_VIRTUAL(Predicate_HasMetDefaultPawnSpawnRequirements_Implementation, return false;);
 
-	UFUNCTION(BlueprintCallable)
-	float GetRetryRate() const;
+	UFUNCTION(BlueprintNativeEvent)
+	void ConfigurePlayerReadyForPlay(APawn* Pawn) const;
+	void ConfigurePlayerReadyForPlay_Implementation(APawn* Pawn) const PURE_VIRTUAL(ConfigurePlayerReadyForPlay_Implementation, return;);
 
-	UFUNCTION(BlueprintCallable)
-	int32 GetMaxNumRetry() const;
-
+	UFUNCTION(BlueprintNativeEvent)
+	void ConfigurePlayerPendingForPlay(APawn* Pawn) const;
+	void ConfigurePlayerPendingForPlay_Implementation(APawn* Pawn) const PURE_VIRTUAL(ConfigurePlayerPendingForPlay_Implementation, return;);
+	
 protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Designers")
-	FGameplayTagContainer SpawnConditionTags{FGameplayTagContainer::EmptyContainer};
+	FGameplayTagContainer WaitUntilTagsRemoval{FGameplayTagContainer::EmptyContainer};
 
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Designers", meta=(ClampMin="0", ClampMax="4"))
-	float RetryRate{0.f};
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Designers", meta=(ToolTip="True in most case, certain lobbies require static players and run simple animation."))
+	bool bShouldEnableMovement{true};
 
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Designers", meta=(ClampMin="0", ClampMax="25"))
-	int32 MaxNumRetry{INDEX_NONE};
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Designers")
+	bool bShouldOverridePlayerAnimation{false};
+
+	// @gdemers to play an ability during the spawn process on top of your output pose, as you would during character selection,
+	// we suggest using AnimNotify embedded in the anim sequences.
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Designers", meta=(EditCondition="bShouldOverridePlayerAnimation"))
+	TSoftClassPtr<UAnimInstance> OverrideAnimationClass = nullptr;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Designers")
+	bool bShouldAttachVfxOnSpawn{false};
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Designers", meta=(ToolTip="To spawn vfx at anchor on a Skeleton Socket or other source type.", EditCondition="bShouldAttachVfxOnSpawn"))
+	TMap<FName/*Socket FName*/, TSoftClassPtr<UNiagaraSystem>> VfxClassesOnSpawn{};
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Designers")
+	bool bShouldPlayAudioCueOnSpawn{false};
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Designers", meta=(EditCondition="bShouldPlayAudioCueOnSpawn"))
+	TMap<FGameplayTag/*Src type*/, FGameplayTag/*Audio cue tag*/> AudioOnSpawn{};
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Designers")
+	bool bShouldApplyCameraModifier{false};
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Designers", meta=(EditCondition="bShouldApplyCameraModifier"))
+	TSoftClassPtr<UCameraModifier> SpawnCameraModifierClass = nullptr;
 };
