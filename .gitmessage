@@ -1,0 +1,8 @@
+<type>(<scope>): <short description of purpose>
+
+[Optional body: Explain WHAT changed and WHY, not HOW. Wrap at 72 chars.]
+
+Branch: <branch-name>
+Owner: <author-name or @handle>
+Timestamp: <YYYY-MM-DD HH:MM UTC>
+Refs: #<ticket-id>
