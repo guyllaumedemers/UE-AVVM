@@ -358,6 +358,10 @@ AActor* AAVVMGameMode::ChoosePlayerStart_Implementation(AController* Player)
 	}
 
 	auto& OutCounterPair = PlayerRetryTracker.CounterPerPlayer.FindOrAdd(Player);
+
+	// @gdemers IMPORTANT : Theres a racing condition when running automated test which execute OnGameStateSet callback after this call.
+	// WorldSetting would in this case be invalid on the next line.
+	WorldSetting = WorldSetting.IsValid() ? WorldSetting : Cast<AAVVMWorldSetting>(GetWorldSettings());
 	
 	// @gdemers we expect users to implement their own spawn process based on project defined rules.
 	if (!ensureAlwaysMsgf(WorldSetting.IsValid(), TEXT("Failed to retrieve proper World Setting type.")))
