@@ -160,46 +160,11 @@ void AAVVMGameSession::RegisterPlayer(APlayerController* NewPlayer,
 {
 	Super::RegisterPlayer(NewPlayer, UniqueId, bWasFromInvite);
 
-	// @gdemers we may not yet have a APlayerState bound to our Server PC but the FUniqueNetId is valid here.
 	FUniqueNetIdPtr UniqueNetIdPtr = UniqueId.GetV1();
-	if (!ensureAlwaysMsgf(UniqueNetIdPtr.IsValid(), TEXT("Invalid UniqueNetId")))
+	if (ensureAlwaysMsgf(UniqueNetIdPtr.IsValid(), TEXT("Invalid UniqueNetId")))
 	{
-		return;
+		AddPlayer(NewPlayer, UniqueNetIdPtr->ToString());
 	}
-	
-	FString StringUniqueNetId = UniqueNetIdPtr->ToString();
-	AddPlayer(StringUniqueNetId);
-
-#if WITH_SIMULATED_BACKEND
-	constexpr int32 PresetId = 0;
-
-	const FDataRegistryId& ActorIdentifierId = UAVVMGameplaySettings::GetStubDataProviderActorIdentifierId()/*AVVMCharacter unique id to globally identify this Profile*/;
-	FAVVMPlayerProfile NewProfile
-	{
-			UAVVMGameplayUtils::GetActorUniqueIdentifierByRegistryId(ActorIdentifierId),
-			MoveTemp(StringUniqueNetId),
-			UAVVMOnlineStubDataHelper::Static_MakePropertyData(TAG_AVVMONLINE_BACKEND_STUB_INVENTORY),
-			UAVVMOnlineStubDataHelper::Static_MakePropertyData(TAG_AVVMONLINE_BACKEND_STUB_SKINS),
-			UAVVMOnlineStubDataHelper::Static_MakePropertyData(TAG_AVVMONLINE_BACKEND_STUB_CHARMS),
-			UAVVMOnlineStubDataHelper::Static_MakePropertyData(TAG_AVVMONLINE_BACKEND_STUB_SKILLS),
-			{},
-			PresetId,
-			UAVVMOnlineStubDataHelper::Static_MakePropertyData(TAG_AVVMONLINE_BACKEND_STUB_INVENTORY_DEPENDENCY_GRAPH),
-			UAVVMOnlineStubDataHelper::Static_MakePropertyData(TAG_AVVMONLINE_BACKEND_STUB_SKILL_DEPENDENCY_GRAPH)
-	};
-
-	const APlayerState* Player = IsValid(NewPlayer) ? NewPlayer->PlayerState : nullptr;
-	MakePlayerProfileId(Player, NewProfile);
-
-	FAVVMPlayerPreset NewPreset
-	{
-			PresetId,
-			TEXT("StubPreset"),
-			UAVVMOnlineStubDataHelper::Static_MakePresetPropertyData(TAG_AVVMONLINE_BACKEND_STUB_PRESET_LOADOUT)
-	};
-
-	MakePlayerPresetId(Player, NewPreset);
-#endif
 }
 
 void AAVVMGameSession::UnregisterPlayer(const APlayerController* ExitingPlayer)
@@ -587,10 +552,48 @@ FString AAVVMGameSession::GetPlayersOnMatchEnd(const TArray<APlayerState*>& Play
 	return FString{};
 }
 
-void AAVVMGameSession::AddPlayer(const FString& UniqueNetId)
+void AAVVMGameSession::AddPlayer(const APlayerController* NewPlayer,
+                                 FString&& UniqueNetId)
 {
 	int32& OutPlayerConnectionId = SessionPayload.PlayerConnectionIds.FindOrAdd(UniqueNetId);
 	OutPlayerConnectionId = ResolveNewPlayerConnection(UniqueNetId);
+
+#if WITH_SIMULATED_BACKEND
+	constexpr int32 PresetId = 0;
+
+	const FDataRegistryId& ActorIdentifierId = UAVVMGameplaySettings::GetStubDataProviderActorIdentifierId()/*AVVMCharacter unique id to globally identify this Profile*/;
+	FAVVMPlayerProfile NewProfile
+	{
+			UAVVMGameplayUtils::GetActorUniqueIdentifierByRegistryId(ActorIdentifierId),
+			MoveTemp(UniqueNetId),
+			UAVVMOnlineStubDataHelper::Static_MakePropertyData(TAG_AVVMONLINE_BACKEND_STUB_INVENTORY),
+			UAVVMOnlineStubDataHelper::Static_MakePropertyData(TAG_AVVMONLINE_BACKEND_STUB_SKINS),
+			UAVVMOnlineStubDataHelper::Static_MakePropertyData(TAG_AVVMONLINE_BACKEND_STUB_CHARMS),
+			UAVVMOnlineStubDataHelper::Static_MakePropertyData(TAG_AVVMONLINE_BACKEND_STUB_SKILLS),
+			{},
+			PresetId,
+			UAVVMOnlineStubDataHelper::Static_MakePropertyData(TAG_AVVMONLINE_BACKEND_STUB_INVENTORY_DEPENDENCY_GRAPH),
+			UAVVMOnlineStubDataHelper::Static_MakePropertyData(TAG_AVVMONLINE_BACKEND_STUB_SKILL_DEPENDENCY_GRAPH)
+	};
+
+	const APlayerState* Player = IsValid(NewPlayer) ? NewPlayer->PlayerState : nullptr;
+	MakePlayerProfileId(Player, NewProfile);
+
+	FAVVMPlayerPreset NewPreset
+	{
+			PresetId,
+			TEXT("StubPreset"),
+			UAVVMOnlineStubDataHelper::Static_MakePresetPropertyData(TAG_AVVMONLINE_BACKEND_STUB_PRESET_LOADOUT)
+	};
+
+	MakePlayerPresetId(Player, NewPreset);
+#else
+	// TODO @gdemers make backend request that fetch player representation.
+	// FAVVMPlayerProfile should be retrieved using UniqueNetId as Key value for backend Query.
+	// FAVVMPlayerPreset should be retrieved using the EquippedPresetId referenced on FAVVMPlayerProfile.
+	// etc...
+	// There should only be one query returning all relevant information.
+#endif
 }
 
 void AAVVMGameSession::RemovePlayer(const FString& UniqueNetId)
@@ -606,11 +609,14 @@ void AAVVMGameSession::RemovePlayer(const FString& UniqueNetId)
 
 int32 AAVVMGameSession::ResolveNewPlayerConnection(const FString& UniqueNetId)
 {
+#if WITH_SIMULATED_BACKEND
+	// @gdemers truncated value, will def cause problem eventually! temp solution for testing in PIE.
+	return GetTypeHash(UniqueNetId);
+#else
 	// @gdemers TODO make backend request that return a player connection id based on
 	// the available FUniqueNetId.
-	// @gdemers truncated value, will def cause problem eventually! temp solution for testing in PIE.
-	const int32 TypeHash = GetTypeHash(UniqueNetId);
-	return TypeHash;
+	return INDEX_NONE;
+#endif
 }
 
 void AAVVMGameSession::CleanupOldPlayerConnection(const int32 PlayerConnectionId)

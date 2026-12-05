@@ -178,7 +178,7 @@ protected:
 	FAVVMBackendSessionPayload SessionPayload{};
 
 private:
-	void AddPlayer(const FString& UniqueNetId);
+	void AddPlayer(const APlayerController* NewPlayer, FString&& UniqueNetId);
 	void RemovePlayer(const FString& UniqueNetId);
 	virtual int32 ResolveNewPlayerConnection(const FString& UniqueNetId);
 	virtual void CleanupOldPlayerConnection(const int32 PlayerConnectionId);

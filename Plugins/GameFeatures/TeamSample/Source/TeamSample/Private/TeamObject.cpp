@@ -157,10 +157,10 @@ void UTeamUtils::CreateOrAppendTeams(UObject* Outer,
 			if (ensureAlwaysMsgf(!DuplicatedTags.IsEmpty(),
 			                     TEXT("TeamTags were not configured. Attempting assignment on Empty set.")))
 			{
+				MARK_PROPERTY_DIRTY_FROM_NAME(UTeamObject, PartyUniqueId, NewTeam);
+				MARK_PROPERTY_DIRTY_FROM_NAME(UTeamObject, TeamTag, NewTeam);
 				NewTeam->TeamTag = DuplicatedTags.Pop();
 				NewTeam->PartyUniqueId = Party.UniqueId;
-				MARK_PROPERTY_DIRTY_FROM_NAME(UTeamObject, TeamTag, NewTeam);
-				MARK_PROPERTY_DIRTY_FROM_NAME(UTeamObject, PartyUniqueId, NewTeam);
 				
 				OutTeams.Add(NewTeam);
 			}
