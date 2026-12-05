@@ -21,29 +21,11 @@
 
 #include "CoreMinimal.h"
 
+#include "Backend/AVVMOnlinePlayer.h"
+#include "Payloads/AVVMComplexPayloads.h"
 #include "UObject/Object.h"
 
 #include "AVVMOnlinePlayerStringParser.generated.h"
-
-struct FAVVMCurrency;
-struct FAVVMHostConfiguration;
-struct FAVVMHostConfigurationProxy;
-struct FAVVMParty;
-struct FAVVMPartyProxy;
-struct FAVVMPlayerAccount;
-struct FAVVMPlayerAccountProxy;
-struct FAVVMPlayerChallenge;
-struct FAVVMPlayerConnection;
-struct FAVVMPlayerConnectionProxy;
-struct FAVVMPlayerLoginContext;
-struct FAVVMPlayerPreset;
-struct FAVVMPlayerPresetProxy;
-struct FAVVMPlayerProfile;
-struct FAVVMPlayerProfileProxy;
-struct FAVVMPlayerResource;
-struct FAVVMPlayerWallet;
-struct FAVVMPlayerWalletProxy;
-struct FAVVMStringPayload;
 
 /**
  *	Class description:
@@ -101,31 +83,4 @@ public:
 
 	void FromString(const FString& NewPayload, FAVVMHostConfiguration& OutHostConfiguration) const;
 	void ToString(const FAVVMHostConfiguration& NewHostConfiguration, FString& OutFormat) const;
-
-	void FromString(const FString& NewPayload, FAVVMPlayerAccountProxy& OutPlayerAccountProxy) const;
-	void ToString(const FAVVMPlayerAccountProxy& NewPlayerAccountProxy, FString& OutFormat) const;
-
-	void FromString(const FString& NewPayload, FAVVMPlayerWalletProxy& OutPlayerWalletProxy) const;
-	void ToString(const FAVVMPlayerWalletProxy& NewPlayerWalletProxy, FString& OutFormat) const;
-
-	void FromString(const FString& NewPayload, FAVVMPlayerProfileProxy& OutPlayerProfileProxy) const;
-	void ToString(const FAVVMPlayerProfileProxy& NewPlayerProfileProxy, FString& OutFormat) const;
-
-	void FromString(const FString& NewPayload, FAVVMPlayerPresetProxy& OutPlayerPresetProxy) const;
-	void ToString(const FAVVMPlayerPresetProxy& NewPlayerPresetProxy, FString& OutFormat) const;
-
-	void FromString(const FAVVMStringPayload& NewPayload, TArray<FAVVMPartyProxy>& OutPartyProxies) const;
-	void ToString(const TArray<FAVVMPartyProxy>& NewPartyProxies, FString& OutFormat) const;
-
-	void FromString(const FString& NewPayload, FAVVMPartyProxy& OutPartyProxy) const;
-	void ToString(const FAVVMPartyProxy& NewPartyProxy, FString& OutFormat) const;
-
-	void FromString(const FAVVMStringPayload& NewPayload, TArray<FAVVMPlayerConnectionProxy>& OutPlayerConnectionProxies) const;
-	void ToString(const TArray<FAVVMPlayerConnectionProxy>& NewPlayerConnectionProxies, FString& OutFormat) const;
-
-	void FromString(const FString& NewPayload, FAVVMPlayerConnectionProxy& OutPlayerConnectionProxy) const;
-	void ToString(const FAVVMPlayerConnectionProxy& NewPlayerConnectionProxy, FString& OutFormat) const;
-
-	void FromString(const FString& NewPayload, FAVVMHostConfigurationProxy& OutHostConfigurationProxy) const;
-	void ToString(const FAVVMHostConfigurationProxy& NewHostConfigurationProxy, FString& OutFormat) const;
 };

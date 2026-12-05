@@ -21,28 +21,62 @@
 
 #include "CoreMinimal.h"
 
-#include "GameFramework/GameState.h"
-#include "GameFramework/PlayerState.h"
+#include "AVVMGameMode.h"
+#include "AVVMGameState.h"
+#include "AVVMPlayerState.h"
 
 #include "AutomatedTestTeamActor.generated.h"
 
-class UPlayerStateTeamComponent;
+class UGameStateTeamComponent;
+class UNonReplicatedPlayerStateTeamComponent;
 
 /**
  *	Class description:
  *
- *	AAutomatedTestPlayerStateTeamActor is an Actor class to run behaviour during Automated Testing.
+ *	ATeamNetTestGameMode is an Actor class to run behaviour during Automated Testing.
  */
 UCLASS()
-class TEAMSAMPLEAUTOMATEDTEST_API AAutomatedTestPlayerStateTeamActor : public APlayerState
+class TEAMSAMPLEAUTOMATEDTEST_API ATeamNetTestGameMode : public AAVVMGameMode
 {
 	GENERATED_BODY()
 
 public:
-	AAutomatedTestPlayerStateTeamActor(const FObjectInitializer& ObjectInitializer);
+	ATeamNetTestGameMode(const FObjectInitializer& ObjectInitializer);
+};
+
+/**
+ *	Class description:
+ *
+ *	ATeamNetTestGameState is an Actor class to run behaviour during Automated Testing.
+ */
+UCLASS()
+class TEAMSAMPLEAUTOMATEDTEST_API ATeamNetTestGameState : public AAVVMGameState
+{
+	GENERATED_BODY()
+
+public:
+	ATeamNetTestGameState(const FObjectInitializer& ObjectInitializer);
+
+protected:
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly)
+	TObjectPtr<UGameStateTeamComponent> TeamComponent = nullptr;
+};
+
+/**
+ *	Class description:
+ *
+ *	ATeamNetTestReplicatedPlayerState is an Actor class to run behaviour during Automated Testing.
+ */
+UCLASS()
+class TEAMSAMPLEAUTOMATEDTEST_API ATeamNetTestReplicatedPlayerState : public AAVVMPlayerState
+{
+	GENERATED_BODY()
+
+public:
+	ATeamNetTestReplicatedPlayerState(const FObjectInitializer& ObjectInitializer);
 	bool HasTeam() const;
 
 protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly)
-	TObjectPtr<UPlayerStateTeamComponent> TeamComponent = nullptr;
+	TObjectPtr<UNonReplicatedPlayerStateTeamComponent> TeamComponent = nullptr;
 };

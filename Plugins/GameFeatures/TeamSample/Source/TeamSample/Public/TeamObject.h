@@ -24,6 +24,7 @@
 
 #include "AVVMNotificationSubsystem.h"
 #include "GameplayTagContainer.h"
+#include "Backend/AVVMOnlinePlayer.h"
 #include "Kismet/BlueprintFunctionLibrary.h"
 #include "StructUtils/InstancedStruct.h"
 #include "UObject/Object.h"
@@ -53,13 +54,9 @@ struct TEAMSAMPLE_API FTeamPayload : public FAVVMNotificationPayload
 	FTeamPayload(FTeamPayload&&) noexcept = default;
 	FTeamPayload& operator=(const FTeamPayload&) = default;
 	FTeamPayload& operator=(FTeamPayload&&) noexcept = default;
-	
+
 	explicit FTeamPayload(const TArray<FString>& NewPlayerUniqueNetIds,
 	                      const FGameplayTag& NewTeamTag);
-
-	// @gdemers wrapper function template to avoid writing TInstancedStruct<FTeamPayload>::Make<T>
-	template <typename TChild, typename... TArgs>
-	static TInstancedStruct<FTeamPayload> Make(TArgs&&... Args);
 
 	UPROPERTY(Transient, BlueprintReadWrite)
 	FGameplayTag TeamTag{FGameplayTag::EmptyTag};
@@ -67,12 +64,6 @@ struct TEAMSAMPLE_API FTeamPayload : public FAVVMNotificationPayload
 	UPROPERTY(Transient, BlueprintReadWrite)
 	TArray<FString> PlayerUniqueNetIds{};
 };
-
-template <typename TChild, typename... TArgs>
-TInstancedStruct<FTeamPayload> FTeamPayload::Make(TArgs&&... Args)
-{
-	return TInstancedStruct<FTeamPayload>::Make<TChild>(Forward<TArgs>(Args)...);
-}
 
 /**
  *	Class description:
@@ -101,7 +92,7 @@ public:
 	void UnRegisterPlayerState(const APlayerState* OldPlayerState);
 
 	UFUNCTION(BlueprintCallable)
-	TInstancedStruct<FTeamPayload> GetTeamPayload() const;
+	TInstancedStruct<FAVVMNotificationPayload> GetTeamPayload() const;
 
 	UFUNCTION(BlueprintCallable)
 	const FGameplayTag& GetTeamTag() const;
@@ -134,16 +125,16 @@ class TEAMSAMPLE_API UTeamUtils : public UBlueprintFunctionLibrary
 
 public:
 	static void CreateOrAppendTeams(UObject* Outer,
-	                                const TArray<FAVVMPartyProxy>& NewParties,
+	                                const TArray<FAVVMParty>& NewParties,
 	                                const UTeamRule* Rule,
 	                                TArray<TWeakObjectPtr<const APlayerState>>& OutUnassignedPlayerStates,
 	                                TArray<UTeamObject*>& OutTeams);
 
 	static UTeamObject* CreateTeam(UObject* Outer,
-	                               const FAVVMPartyProxy& NewParty,
+	                               const FAVVMParty& NewParty,
 	                               TArray<TWeakObjectPtr<const APlayerState>>& OutUnassignedPlayerStates);
 
-	static void AppendTeam(const TArray<FString>& NewPlayerConnections,
+	static void AppendTeam(const TArray<int32>& NewPlayerConnectionIds,
 	                       UTeamObject* NewTeam,
 	                       TArray<TWeakObjectPtr<const APlayerState>>& OutUnassignedPlayerStates);
 

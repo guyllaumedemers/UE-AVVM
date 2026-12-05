@@ -62,8 +62,8 @@ struct AVVMONLINE_API FAVVMPlayerLoginContext : public FAVVMNotificationPayload
  *	FAVVMPlayerAccount is a POD representation of the player Account and is Unique. This POD defines the data layout stored
  *	on the backend.
  */
-USTRUCT(BlueprintType)
-struct AVVMONLINE_API FAVVMPlayerAccount
+USTRUCT()
+struct AVVMONLINE_API FAVVMPlayerAccount : public FAVVMNotificationPayload
 {
 	GENERATED_BODY()
 
@@ -105,8 +105,8 @@ struct AVVMONLINE_API FAVVMPlayerAccount
  *	FAVVMPlayerWallet is a POD representation of a player account IRL money. (This includes Crypto, Gems, Token, etc...) This POD defines the data layout stored
  *	on the backend.
  */
-USTRUCT(BlueprintType)
-struct AVVMONLINE_API FAVVMPlayerWallet
+USTRUCT()
+struct AVVMONLINE_API FAVVMPlayerWallet : public FAVVMNotificationPayload
 {
 	GENERATED_BODY()
 
@@ -131,8 +131,8 @@ struct AVVMONLINE_API FAVVMPlayerWallet
  *
  *	FAVVMCurrency is the POD representation of a currency. IRL or URL currency.
  */
-USTRUCT(BlueprintType)
-struct AVVMONLINE_API FAVVMCurrency
+USTRUCT()
+struct AVVMONLINE_API FAVVMCurrency : public FAVVMNotificationPayload
 {
 	GENERATED_BODY()
 
@@ -161,8 +161,8 @@ struct AVVMONLINE_API FAVVMCurrency
  *	Note : A player profile is NOT an account. An account could hold various Player profiles. These are tied to a
  *	Character that's playable by the account holder. (It can also be seen as a save file/or session data.)
  */
-USTRUCT(BlueprintType)
-struct AVVMONLINE_API FAVVMPlayerProfile
+USTRUCT()
+struct AVVMONLINE_API FAVVMPlayerProfile : public FAVVMNotificationPayload
 {
 	GENERATED_BODY()
 
@@ -237,8 +237,8 @@ struct AVVMONLINE_API FAVVMPlayerProfile
  *	
  *	Note : It's possible that this POD type be only serialized to disk. Up to the user!
  */
-USTRUCT(BlueprintType)
-struct AVVMONLINE_API FAVVMPlayerPreset
+USTRUCT()
+struct AVVMONLINE_API FAVVMPlayerPreset : public FAVVMNotificationPayload
 {
 	GENERATED_BODY()
 
@@ -365,8 +365,8 @@ inline const TCHAR* EnumToString(EAVVMPlayerStatus State)
  *	FAVVMParty is a POD representation of a group of player connections. It exposed information about the session configuration
  *	to all client connected. This POD defines the data layout stored on the backend.
  */
-USTRUCT(BlueprintType)
-struct AVVMONLINE_API FAVVMParty
+USTRUCT()
+struct AVVMONLINE_API FAVVMParty : public FAVVMNotificationPayload
 {
 	GENERATED_BODY()
 
@@ -409,8 +409,8 @@ struct AVVMONLINE_API FAVVMParty
  *	FAVVMPlayerConnection is a POD representation of a player being connected with a party. It exposes information about the
  *	user to other connected members. This POD defines the data layout stored on the backend.
  */
-USTRUCT(BlueprintType)
-struct AVVMONLINE_API FAVVMPlayerConnection
+USTRUCT()
+struct AVVMONLINE_API FAVVMPlayerConnection : public FAVVMNotificationPayload
 {
 	GENERATED_BODY()
 
@@ -445,8 +445,8 @@ struct AVVMONLINE_API FAVVMPlayerConnection
  *	FAVVMHostConfiguration is a POD representation of the Session configuration. This POD defines the data layout stored
  *	on the backend.
  */
-USTRUCT(BlueprintType)
-struct AVVMONLINE_API FAVVMHostConfiguration
+USTRUCT()
+struct AVVMONLINE_API FAVVMHostConfiguration : public FAVVMNotificationPayload
 {
 	GENERATED_BODY()
 

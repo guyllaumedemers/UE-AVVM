@@ -23,7 +23,7 @@
 
 #include "AVVMViewModelFNameHelper.h"
 #include "MVVMViewModelBase.h"
-#include "Backend/AVVMOnlinePlayerProxy.h"
+#include "Backend/AVVMOnlinePlayer.h"
 #include "StructUtils/InstancedStruct.h"
 
 #include "AVVMPlayerProfileViewModel.generated.h"
@@ -49,5 +49,5 @@ public:
 
 protected:
 	UPROPERTY(Transient, BlueprintReadOnly, FieldNotify)
-	FAVVMPlayerProfileProxy PlayerProfile{};
+	FAVVMPlayerProfile PlayerProfile{};
 };

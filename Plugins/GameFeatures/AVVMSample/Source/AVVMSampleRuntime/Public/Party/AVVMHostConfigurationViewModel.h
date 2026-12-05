@@ -23,7 +23,8 @@
 
 #include "AVVMViewModelFNameHelper.h"
 #include "MVVMViewModelBase.h"
-#include "Backend/AVVMOnlinePlayerProxy.h"
+#include "Backend/AVVMOnlinePlayer.h"
+#include "StructUtils/InstancedStruct.h"
 
 #include "AVVMHostConfigurationViewModel.generated.h"
 
@@ -46,5 +47,5 @@ public:
 
 protected:
 	UPROPERTY(Transient, BlueprintReadOnly, FieldNotify)
-	FAVVMHostConfigurationProxy HostConfiguration{};
+	FAVVMHostConfiguration HostConfiguration{};
 };

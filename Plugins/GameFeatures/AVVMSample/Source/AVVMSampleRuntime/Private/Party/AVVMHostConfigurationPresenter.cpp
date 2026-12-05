@@ -23,7 +23,6 @@
 #include "AVVMOnlineInterface.h"
 #include "AVVMOnlineUtils.h"
 #include "AVVMSampleRuntimeModule.h"
-#include "Backend/AVVMOnlinePlayerProxy.h"
 #include "Engine/World.h"
 #include "GameFramework/GameMode.h"
 #include "Party/AVVMHostConfigurationViewModel.h"
@@ -67,7 +66,7 @@ void UAVVMHostConfigurationPresenter::BP_OnNotificationReceived_CommitModifiedHo
 	FAVVMOnlineResquestDelegate Callback;
 	Callback.AddUObject(this, &UAVVMHostConfigurationPresenter::OnCommitModifiedHostConfigurationCompleted);
 
-	const auto* ModifiedHostConfiguration = Payload.GetPtr<FAVVMHostConfigurationProxy>();
+	const auto* ModifiedHostConfiguration = Payload.GetPtr<FAVVMHostConfiguration>();
 	if (ModifiedHostConfiguration != nullptr)
 	{
 		UE_LOG(LogAVVMOnline, Log, TEXT("Commit Modified Host Configuration Request. In-Progress..."));
@@ -76,7 +75,7 @@ void UAVVMHostConfigurationPresenter::BP_OnNotificationReceived_CommitModifiedHo
 	else
 	{
 		UE_LOG(LogAVVMOnline, Log, TEXT("Commit Empty Host Configuration Request. In-Progress..."));
-		OnlineInterface->CommitModifiedHostConfiguration(FAVVMHostConfigurationProxy{}, Callback);
+		OnlineInterface->CommitModifiedHostConfiguration(FAVVMHostConfiguration{}, Callback);
 	}
 }
 

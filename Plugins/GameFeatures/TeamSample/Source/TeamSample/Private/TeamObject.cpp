@@ -19,15 +19,18 @@
 //SOFTWARE.
 #include "TeamObject.h"
 
+#include "AVVMGameSession.h"
 #include "AVVMLogger.h"
 #include "AVVMOnlineModule.h"
 #include "AVVMOnlineUtils.h"
 #include "AVVMOnlinePlayerStringParser.h"
+#include "OnlineSubsystemTypes.h"
 #include "PlayerStateTeamComponent.h"
 #include "TeamRule.h"
 #include "TeamSampleModule.h"
-#include "Backend/AVVMOnlinePlayerProxy.h"
+#include "Backend/AVVMOnlinePlayer.h"
 #include "GameFramework/PlayerState.h"
+#include "Kismet/GameplayStatics.h"
 #include "Net/UnrealNetwork.h"
 #include "Net/Core/PushModel/PushModel.h"
 #include "Tags/TeamTags.h"
@@ -64,9 +67,9 @@ void UTeamObject::RegisterReplicationFragments(UE::Net::FFragmentRegistrationCon
 }
 #endif // UE_WITH_IRIS
 
-TInstancedStruct<FTeamPayload> UTeamObject::GetTeamPayload() const
+TInstancedStruct<FAVVMNotificationPayload> UTeamObject::GetTeamPayload() const
 {
-	return FTeamPayload::Make<FTeamPayload>(PlayerUniqueNetIds, TeamTag);
+	return FAVVMNotificationPayload::Make<FTeamPayload>(PlayerUniqueNetIds, TeamTag);
 }
 
 const FGameplayTag& UTeamObject::GetTeamTag() const
@@ -76,8 +79,8 @@ const FGameplayTag& UTeamObject::GetTeamTag() const
 
 void UTeamObject::RegisterPlayerState(const APlayerState* NewPlayerState, const FString& NewPlayerUniqueNetId)
 {
-	PlayerUniqueNetIds.AddUnique(NewPlayerUniqueNetId);
 	MARK_PROPERTY_DIRTY_FROM_NAME(UTeamObject, PlayerUniqueNetIds, this);
+	PlayerUniqueNetIds.AddUnique(NewPlayerUniqueNetId);
 
 	const auto* Outer = GetTypedOuter<AActor>();
 	if (IsValid(Outer) && IsValid(NewPlayerState))
@@ -90,7 +93,7 @@ void UTeamObject::RegisterPlayerState(const APlayerState* NewPlayerState, const 
 		                *GetName());
 	}
 
-	auto* TeamComponent = UPlayerStateTeamComponent::GetActorComponent(NewPlayerState);
+	auto* TeamComponent = UNonReplicatedPlayerStateTeamComponent::GetActorComponent(NewPlayerState);
 	if (IsValid(TeamComponent))
 	{
 		TeamComponent->SetTeam(this);
@@ -100,8 +103,9 @@ void UTeamObject::RegisterPlayerState(const APlayerState* NewPlayerState, const 
 void UTeamObject::UnRegisterPlayerState(const APlayerState* OldPlayerState)
 {
 	const FString PlayerUniqueNetId = UAVVMOnlineUtils::GetUniqueNetId(OldPlayerState);
-	PlayerUniqueNetIds.Remove(PlayerUniqueNetId);
+
 	MARK_PROPERTY_DIRTY_FROM_NAME(UTeamObject, PlayerUniqueNetIds, this);
+	PlayerUniqueNetIds.Remove(PlayerUniqueNetId);
 
 	const auto* Outer = GetTypedOuter<AActor>();
 	if (IsValid(Outer) && IsValid(OldPlayerState))
@@ -113,10 +117,43 @@ void UTeamObject::UnRegisterPlayerState(const APlayerState* OldPlayerState)
 		                *GetNameSafe(OldPlayerState),
 		                *GetName());
 	}
+
+	auto* TeamComponent = UNonReplicatedPlayerStateTeamComponent::GetActorComponent(OldPlayerState);
+	if (IsValid(TeamComponent))
+	{
+		TeamComponent->SetTeam(nullptr);
+	}
 }
 
 void UTeamObject::OnRep_OnTeamCompositionChanged(const TArray<FString>& OldPlayerUniqueNetIds)
 {
+	const TSet<FString> QuickAccess{OldPlayerUniqueNetIds};
+	for (const auto& PlayerUniqueNetId : PlayerUniqueNetIds)
+	{
+		// TODO @gdemers theres a racing condition here to be resolved between client-gamestate, and its simulated array
+		// being empty when first receiving this UTeamObject. Prevents fetching player state.
+		const APlayerState* NewPlayer = UGameplayStatics::GetPlayerStateFromUniqueNetId(this, (FUniqueNetIdRef)FUniqueNetIdString::Create(PlayerUniqueNetId, TEXT("")));
+		if (!IsValid(NewPlayer))
+		{
+			AVVM_LOGGER_LOG(LogTeamSample,
+			                this,
+			                this,
+			                TEXT("Failed to retrieved APlayerState during Team Object Replication %s."),
+			                *PlayerUniqueNetId);
+
+			continue;
+		}
+		
+		auto* TeamComponent = UNonReplicatedPlayerStateTeamComponent::GetActorComponent(NewPlayer);
+		if (!ensureAlwaysMsgf(IsValid(TeamComponent), TEXT("Failed to retrieve valid Component on Player.")))
+		{
+			continue;
+		}
+
+		const UTeamObject* NewTeam = QuickAccess.Contains(PlayerUniqueNetId) ? this : nullptr;
+		TeamComponent->SetTeam(NewTeam);
+	}
+
 	FAVVMNotificationContextArgs ContextArgs;
 	ContextArgs.ChannelTag = TAG_TEAM_COMPOSITION_CHANGED_NOTIFICATION;
 	ContextArgs.Payload = GetTeamPayload();
@@ -125,7 +162,7 @@ void UTeamObject::OnRep_OnTeamCompositionChanged(const TArray<FString>& OldPlaye
 }
 
 void UTeamUtils::CreateOrAppendTeams(UObject* Outer,
-                                     const TArray<FAVVMPartyProxy>& NewParties,
+                                     const TArray<FAVVMParty>& NewParties,
                                      const UTeamRule* Rule,
                                      TArray<TWeakObjectPtr<const APlayerState>>& OutUnassignedPlayerStates,
                                      TArray<UTeamObject*>& OutTeams)
@@ -144,7 +181,7 @@ void UTeamUtils::CreateOrAppendTeams(UObject* Outer,
 		bHasInitialized = false;
 	}
 
-	for (const FAVVMPartyProxy& Party : NewParties)
+	for (const FAVVMParty& Party : NewParties)
 	{
 		if (!bHasInitialized)
 		{
@@ -168,13 +205,13 @@ void UTeamUtils::CreateOrAppendTeams(UObject* Outer,
 		else
 		{
 			UTeamObject* OldTeam = UTeamUtils::FindTeam(OutTeams, Party.UniqueId);
-			UTeamUtils::AppendTeam(Party.PlayerConnections, OldTeam, OutUnassignedPlayerStates);
+			UTeamUtils::AppendTeam(Party.PlayerConnectionIds, OldTeam, OutUnassignedPlayerStates);
 		}
 	}
 }
 
 UTeamObject* UTeamUtils::CreateTeam(UObject* Outer,
-                                    const FAVVMPartyProxy& NewParty,
+                                    const FAVVMParty& NewParty,
                                     TArray<TWeakObjectPtr<const APlayerState>>& OutUnassignedPlayerStates)
 {
 	UTeamObject* NewTeam = NewObject<UTeamObject>(Outer);
@@ -184,11 +221,11 @@ UTeamObject* UTeamUtils::CreateTeam(UObject* Outer,
 	                TEXT("Creating new team %s."),
 	                *GetNameSafe(NewTeam));
 
-	AppendTeam(NewParty.PlayerConnections, NewTeam, OutUnassignedPlayerStates);
+	AppendTeam(NewParty.PlayerConnectionIds, NewTeam, OutUnassignedPlayerStates);
 	return NewTeam;
 }
 
-void UTeamUtils::AppendTeam(const TArray<FString>& NewPlayerConnections,
+void UTeamUtils::AppendTeam(const TArray<int32>& NewPlayerConnectionIds,
                             UTeamObject* NewTeam,
                             TArray<TWeakObjectPtr<const APlayerState>>& OutUnassignedPlayerStates)
 {
@@ -204,21 +241,19 @@ void UTeamUtils::AppendTeam(const TArray<FString>& NewPlayerConnections,
 		return;
 	}
 
-	for (const FString& PlayerConnection : NewPlayerConnections)
+	for (const int32 PlayerConnectionId : NewPlayerConnectionIds)
 	{
-		FAVVMPlayerConnectionProxy OutPlayerProxy;
-		OnlineStringParser->FromString(PlayerConnection, OutPlayerProxy);
-
-		const TWeakObjectPtr<const APlayerState>* SearchResult = OutUnassignedPlayerStates.FindByPredicate([SearchNetId = OutPlayerProxy.UniqueNetId](const TWeakObjectPtr<const APlayerState>& Player)
+		const FString UniqueNetId = AAVVMGameSession::Static_GetPlayerUniqueId(NewTeam, PlayerConnectionId);
+		const TWeakObjectPtr<const APlayerState>* SearchResult = OutUnassignedPlayerStates.FindByPredicate([SearchNetId = FStringView(UniqueNetId)](const TWeakObjectPtr<const APlayerState>& Player)
 		{
 			const FString UniqueNetId = UAVVMOnlineUtils::GetUniqueNetId(Player.Get());
-			return !UniqueNetId.IsEmpty() && UniqueNetId.Equals(SearchNetId);
+			return !UniqueNetId.IsEmpty() && UniqueNetId.Equals(SearchNetId.GetData());
 		});
 
 		if (SearchResult != nullptr)
 		{
-			NewTeam->RegisterPlayerState(SearchResult->Get(), OutPlayerProxy.UniqueNetId);
-			OutUnassignedPlayerStates.RemoveSingleSwap(*SearchResult);
+			NewTeam->RegisterPlayerState(SearchResult->Get(), UniqueNetId);
+			ensureAlwaysMsgf(OutUnassignedPlayerStates.RemoveSingleSwap(*SearchResult) > 0, TEXT("Failed to remove"));
 		}
 	}
 }

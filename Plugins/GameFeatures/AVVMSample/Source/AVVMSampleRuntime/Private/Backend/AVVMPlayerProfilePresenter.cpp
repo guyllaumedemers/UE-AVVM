@@ -23,7 +23,6 @@
 #include "AVVMNotificationSubsystem.h"
 #include "AVVMOnlineUtils.h"
 #include "CommonActivatableWidget.h"
-#include "Backend/AVVMOnlinePlayerProxy.h"
 #include "Backend/AVVMPlayerProfileViewModel.h"
 #include "GameFramework/GameMode.h"
 
@@ -60,7 +59,7 @@ void UAVVMPlayerProfilePresenter::BP_OnNotificationReceived_CommitModifiedPlayer
 
 	// @gdemers we obviously wouldnt commit an empty player account. we expect the online subsystem to run validation on the account
 	// before executing any request to overwrite the backend data.
-	const auto* ModifiedPlayerProfile = Payload.GetPtr<FAVVMPlayerProfileProxy>();
+	const auto* ModifiedPlayerProfile = Payload.GetPtr<FAVVMPlayerProfile>();
 	if (ModifiedPlayerProfile != nullptr)
 	{
 		UE_LOG(LogAVVMOnline, Log, TEXT("Committing Player Profile Request. In-Progress..."));
@@ -69,7 +68,7 @@ void UAVVMPlayerProfilePresenter::BP_OnNotificationReceived_CommitModifiedPlayer
 	else
 	{
 		UE_LOG(LogAVVMOnline, Log, TEXT("Committing Empty Player Profile Request. In-Progress..."));
-		OnlineInterface->CommitModifiedPlayerProfile(FAVVMPlayerProfileProxy{}, Callback);
+		OnlineInterface->CommitModifiedPlayerProfile(FAVVMPlayerProfile{}, Callback);
 	}
 }
 

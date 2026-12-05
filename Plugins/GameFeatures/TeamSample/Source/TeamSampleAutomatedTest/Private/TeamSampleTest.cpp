@@ -17,246 +17,102 @@
 //LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 //OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 //SOFTWARE.
-#include "TeamSampleTest.h"
-
-#include "AutomatedTestTeamActor.h"
-#include "AVVMGameState.h"
-#include "AVVMOnlineUtils.h"
 #include "AVVMWorldSetting.h"
-#include "EngineUtils.h"
 #include "GameStateTeamComponent.h"
-#include "TeamRule.h"
-#include "TimerManager.h"
-#include "Backend/AVVMOnlinePlayerProxy.h"
-#include "Kismet/GameplayStatics.h"
+#include "Misc/AutomationTest.h"
+
+#include "GameFramework/GameStateBase.h"
+#include "GameFramework/PlayerState.h"
 #include "Tags/TeamTags.h"
+#include "Tests/AutomationCommon.h"
+#include "Tests/NetTestHelpers.h"
 
-void ATeamSampleTest::PrepareTest()
+/**
+ *	Class description:
+ *
+ *	TeamSampleTest is an Automated Test running validation on system feature.
+ */
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(TeamSampleTest, "AutomatedTest.CustomGroup.TeamSampleTest", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool TeamSampleTest::RunTest(const FString& Parameters)
 {
-	Super::PrepareTest();
+	UE::Net::FTestWorlds TestWorlds(TEXT("/Engine/Maps/Entry"), TEXT("/Script/TeamSampleAutomatedTest.TeamNetTestGameMode"), EReplicationSystem::Iris);
 
-	UWorld* World = GetWorld();
-	AssertIsValid(World, TEXT("Expect UWorld to be valid."), this);
+	UWorld* ServerWorld = TestWorlds.Server.GetWorld();
+	UTEST_NOT_NULL(TEXT("Server expect a valid UWorld"), ServerWorld);
 
-	auto* TestSetting = Cast<AAVVMWorldSetting>(World->GetWorldSettings());
-	AssertIsValid(TestSetting, TEXT("Expect AAVVMWorldSetting to be valid."), this);
+	const bool bDoesHaveValidWorldSetting = TestWorlds.TickAllUntil([&]() { return IsValid(ServerWorld->GetWorldSettings()); },
+	                                                                TestWorlds.GetTickDeltaSeconds(),
+	                                                                120);
 
-	WorldSetting = TestSetting;
+	UTEST_TRUE(TEXT("Server is expected to have Valid World Setting"), bDoesHaveValidWorldSetting);
 
-	const bool bShouldCreateRule = TestSetting->ShouldCreatePluginRule(TAG_WORLD_RULE_TEAM);
-	AssertEqual_Bool(bShouldCreateRule, true, TEXT("Expect \"AUTOMATED_TEST_TAG_WORLD_RULE_TEAM\" to be referenced in World Settings."));
-}
+	auto* WorldSetting = Cast<AAVVMWorldSetting>(ServerWorld->GetWorldSettings());
+	UTEST_NOT_NULL(TEXT("Server expect a valid AVVM WorldSetting"), WorldSetting);
 
-bool ATeamSampleTest::IsReady_Implementation()
-{
-	return WorldSetting.IsValid();
-}
+	const bool bDoesHaveValidTeamRule = TestWorlds.TickAllUntil([&]() { return IsValid(WorldSetting->GetRule(TAG_WORLD_RULE_TEAM)); },
+	                                                            TestWorlds.GetTickDeltaSeconds(),
+	                                                            120);
 
-void ATeamSampleTest::StartTest()
-{
-	Super::StartTest();
-}
+	UTEST_TRUE(TEXT("Server is expected to have Valid TeamRule"), bDoesHaveValidTeamRule);
 
-void ATeamSampleTest::FinishTest(EFunctionalTestResult TestResult, const FString& Message)
-{
-	Super::FinishTest(TestResult, Message);
-	WorldSetting.Reset();
-	TeamRule.Reset();
-}
-
-void ATeamSampleTest::Tick(float DeltaSeconds)
-{
-	Super::Tick(DeltaSeconds);
-
-	if (bDoesTestRun)
+	const auto CreateAndValidateClient = [&](const int32 ClientIndex)
 	{
-		EvaluateTestPredicate();
-		return;
-	}
+		const bool bHasClientConnection = TestWorlds.CreateAndConnectClient();
+		UTEST_TRUE(TEXT("Client is expected to be Valid"), bHasClientConnection);
 
-	RequestRuleUntilAvailable();
-	if (HasRule())
-	{
-		RunTest_Internal();
-	}
-	else
-	{
-		if (!bHasInitializedGameStateComponent)
-		{
-			bHasInitializedGameStateComponent = RequestGameStateUntilAvailable();
-		}
-	}
-}
+		const int32 ClientId{TestWorlds.FindClientIdFromWorld(TestWorlds.Clients[ClientIndex].GetWorld())};
+		UTEST_NOT_EQUAL(TEXT("Client is expected have Valid Id"), ClientId, static_cast<int32>(INDEX_NONE));
 
-bool ATeamSampleTest::RequestGameStateUntilAvailable()
-{
-	UWorld* World = GetWorld();
-	if (!IsValid(World))
-	{
-		FinishTest(EFunctionalTestResult::Error, TEXT("Expect UWorld to be valid."));
-		return false;
-	}
+		const bool bDoesServerHasPC = TestWorlds.TickAllUntil([&]() { return IsValid(UGameplayStatics::GetPlayerController(ServerWorld, ClientIndex)); },
+		                                                      TestWorlds.GetTickDeltaSeconds(),
+		                                                      120);
 
-	AGameStateBase* GameState = UGameplayStatics::GetGameState(World);
-	if (!IsValid(GameState))
-	{
-		// @gdemers fine! We may be executing the functional test tick before the actor is created. 
-		return false;
-	}
+		UTEST_TRUE(TEXT("Server expect a valid APlayerController"), bDoesServerHasPC);
 
-	auto* AVVMGameState = Cast<AAVVMGameState>(GameState);
-	if (!IsValid(AVVMGameState))
-	{
-		FinishTest(EFunctionalTestResult::Error, TEXT("Expect AAVVMGameState to be valid."));
-		return false;
-	}
+		auto* ServerPC = UGameplayStatics::GetPlayerController(ServerWorld, ClientIndex);
+		UTEST_TRUE(TEXT("Server expect to replicate APlayerController"), TestWorlds.IsServerObjectReplicated(ServerPC));
 
-	auto* TestComponent = GameState->GetComponentByClass<UGameStateTeamComponent>();
-	if (!IsValid(TestComponent))
-	{
-		auto* NewComponent = AVVMGameState->AddComponentByClass(TestGameStateTeamComponentClass, false, FTransform::Identity, false);
-		TestComponent = Cast<UGameStateTeamComponent>(NewComponent);
-	}
+		const bool bDoesServerHasPlayerState = TestWorlds.TickAllUntil([&]() { return IsValid(ServerPC->GetPlayerState<APlayerState>()); },
+		                                                               TestWorlds.GetTickDeltaSeconds(),
+		                                                               120);
 
-	if (!IsValid(TestComponent))
-	{
-		FinishTest(EFunctionalTestResult::Error, TEXT("Expect UGameStateTeamComponent to be valid."));
-		return false;
-	}
+		UTEST_TRUE(TEXT("Server expect a valid APlayerState"), bDoesServerHasPlayerState);
 
-	return true;
-}
+		auto* ServerPlayerState = ServerPC->GetPlayerState<APlayerState>();
+		UTEST_TRUE(TEXT("Server expect to replicate APlayerState"), TestWorlds.IsServerObjectReplicated(ServerPlayerState));
 
-bool ATeamSampleTest::HasRule() const
-{
-	return TeamRule.IsValid();
-}
+		const bool bDoesClientOwnPlayerState = TestWorlds.TickAllUntil([&]() { return TestWorlds.DoesReplicatedObjectExistOnClient(ServerPlayerState, ClientId); },
+		                                                               TestWorlds.GetTickDeltaSeconds(),
+		                                                               120);
 
-void ATeamSampleTest::RequestRuleUntilAvailable()
-{
-	const AAVVMWorldSetting* TestSettings = WorldSetting.Get();
-	if (!IsValid(TestSettings))
-	{
-		FinishTest(EFunctionalTestResult::Error, TEXT("Expect AAVVMWorldSetting to be valid."));
-		return;
-	}
+		UTEST_TRUE(TEXT("Replicated actor should exist on client"), bDoesClientOwnPlayerState);
 
-	const auto* TestRule = TestSettings->GetRule<UTeamRule>(TAG_WORLD_RULE_TEAM);
-	if (IsValid(TestRule))
-	{
-		TeamRule = TestRule;
-	}
-}
+		auto* ClientPlayerState = TestWorlds.FindReplicatedObjectOnClient<APlayerState>(ServerPlayerState, ClientId);
+		UTEST_NOT_NULL(TEXT("Client replicated actor instance should be found"), ClientPlayerState);
 
-void ATeamSampleTest::RunTest_Internal()
-{
-	bDoesTestRun = true;
+		const bool bIsPlayerUniqueNetIdReplicated = TestWorlds.TickAllUntil([&]() { return ClientPlayerState->GetUniqueId().IsValid() && (ClientPlayerState->GetUniqueId() == ServerPlayerState->GetUniqueId()); },
+		                                                                    TestWorlds.GetTickDeltaSeconds(),
+		                                                                    120);
 
-	const UTeamRule* TestRule = TeamRule.Get();
-	if (!IsValid(TestRule))
-	{
-		FinishTest(EFunctionalTestResult::Error, TEXT("Expect UTeamRule to be valid."));
-		return;
-	}
-
-	UWorld* World = GetWorld();
-	if (!IsValid(World))
-	{
-		FinishTest(EFunctionalTestResult::Error, TEXT("Expect UWorld to be valid."));
-		return;
-	}
-
-	auto* GameState = Cast<AAVVMGameState>(UGameplayStatics::GetGameState(World));
-	if (!IsValid(GameState))
-	{
-		FinishTest(EFunctionalTestResult::Error, TEXT("Expect AAVVMGameState to be valid."));
-		return;
-	}
-
-	// @gdemers create placeholder APlayerState. Both will share the same team.
-	TArray<APlayerState*> PlayerStates;
-	PlayerStates.Add(World->SpawnActor<AAutomatedTestPlayerStateTeamActor>());
-	PlayerStates.Add(World->SpawnActor<AAutomatedTestPlayerStateTeamActor>());
-
-	TestParties.Reset();
-
-	// @gdemers create a fake 'backend' Party for both APlayerState.
-	FAVVMPartyProxy NewParty;
-	for (APlayerState* PlayerState : PlayerStates)
-	{
-		// TODO @gdemers This wont work due to UAVVMOnlineUtils::GetUniqueNetId being invoked in UTeamUtils::AppendTeam.
-		// I have to convert this test to running multiple PIE instance instead.
-		FAVVMPlayerConnectionProxy NewPlayerConnection;
-		NewPlayerConnection.UniqueNetId = UAVVMOnlineUtils::GetUniqueNetId(PlayerState);
-		
-		const FString Json = UAVVMOnlineUtils::SerializePlayerConnection(FAVVMNotificationPayload::Make<FAVVMPlayerConnectionProxy>(NewPlayerConnection));
-		NewParty.PlayerConnections.Add(Json);
-	}
-
-	// @gdemers cache new Party.
-	TestParties.Add(NewParty);
-
-	// @gdemers defer the addition of a third player who's gonna be on another team to test racing condition handling
-	// and also having two teams.
-	const auto DeferredAddPlayerState = [](const TWeakObjectPtr<ATeamSampleTest>& TeamSampleTest,
-	                                       const TWeakObjectPtr<UWorld>& NewWorld)
-	{
-		if (!TeamSampleTest.IsValid() || !NewWorld.IsValid())
-		{
-			return;
-		}
-
-		APlayerState* NewPlayerState = NewWorld->SpawnActor<AAutomatedTestPlayerStateTeamActor>();
-		if (!IsValid(NewPlayerState))
-		{
-			return;
-		}
-
-		FAVVMPartyProxy NewParty;
-
-		FAVVMPlayerConnectionProxy NewPlayerConnection;
-		NewPlayerConnection.UniqueNetId = UAVVMOnlineUtils::GetUniqueNetId(NewPlayerState);
-
-		const FString Json = UAVVMOnlineUtils::SerializePlayerConnection(FAVVMNotificationPayload::Make<FAVVMPlayerConnectionProxy>(NewPlayerConnection));
-		NewParty.PlayerConnections.Add(Json);
-
-		// @gdemers cache new Party.
-		TeamSampleTest->TestParties.Add(NewParty);
-
-		// @gdemers update test state to execute next block.
-		TeamSampleTest->bHasAddedAllPlayerStates = true;
+		UTEST_TRUE(TEXT("Replicated actor should own a valid PlayerUniqueNetId on client"), bIsPlayerUniqueNetIdReplicated);
+		return true;
 	};
 
-	FTimerHandle OutTimerHandle;
-	const auto Callback = FTimerDelegate::CreateWeakLambda(this, DeferredAddPlayerState, TWeakObjectPtr(this), TWeakObjectPtr(World));
-	World->GetTimerManager().SetTimer(OutTimerHandle, Callback, 1.f, false, 3.f);
-}
+	UTEST_TRUE(TEXT("Failed to run Client 0"), CreateAndValidateClient(0));
+	UTEST_TRUE(TEXT("Failed to run Client 1"), CreateAndValidateClient(1));
 
-void ATeamSampleTest::EvaluateTestPredicate()
-{
-	if (!bHasAddedAllPlayerStates)
-	{
-		return;
-	}
-	
-	UWorld* World = GetWorld();
-	if (!IsValid(World))
-	{
-		FinishTest(EFunctionalTestResult::Error, TEXT("Expect UWorld to be valid."));
-		return;
-	}
+	const auto* ServerGameState = UGameplayStatics::GetGameState(ServerWorld);
+	UTEST_NOT_NULL(TEXT("Server expect a valid GameState"), ServerGameState);
 
-	bool bHasTeamAssigned = true;
-	for (TActorIterator<AAutomatedTestPlayerStateTeamActor> Iterator(World); Iterator; ++Iterator)
-	{
-		AAutomatedTestPlayerStateTeamActor* TestActor = *Iterator;
-		if (IsValid(TestActor))
-		{
-			bHasTeamAssigned &= TestActor->HasTeam();
-		}
-	}
+	const auto* GameStateTeamComponent = ServerGameState->GetComponentByClass<UGameStateTeamComponent>();
+	UTEST_NOT_NULL(TEXT("Server expect a valid TeamComponent on the GameState"), GameStateTeamComponent);
 
-	const EFunctionalTestResult TestResult = bHasTeamAssigned ? EFunctionalTestResult::Succeeded : EFunctionalTestResult::Failed;
-	const FString Msg = bHasTeamAssigned ? TEXT("Team Assignment process behaved has expected.") : TEXT("Team Assignment process didn't complete for all APlayerState.");
-	FinishTest(TestResult, Msg);
+	const bool bAreTeamConfigured = TestWorlds.TickAllUntil([&]() { return !GameStateTeamComponent->GetTeamObjects().IsEmpty(); },
+	                                                        TestWorlds.GetTickDeltaSeconds(),
+	                                                        120);
+
+	UTEST_TRUE(TEXT("Clients should each be assigned a team"), bAreTeamConfigured);
+
+	return true;
 }

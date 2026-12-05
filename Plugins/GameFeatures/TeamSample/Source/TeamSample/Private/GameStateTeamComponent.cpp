@@ -21,18 +21,21 @@
 #include "GameStateTeamComponent.h"
 
 #include "AVVMGameMode.h"
+#include "AVVMGameSession.h"
 #include "AVVMLogger.h"
 #include "AVVMNotificationSubsystem.h"
 #include "AVVMPlayerState.h"
 #include "AVVMWorldSetting.h"
+#include "DoesTeamProviderSupportExecution.h"
+#include "PlayerStateTeamComponent.h"
 #include "TeamObject.h"
 #include "TeamRule.h"
 #include "TeamSampleModule.h"
 #include "TeamSettings.h"
-#include "Backend/AVVMOnlinePlayerProxy.h"
 #include "Engine/StreamableManager.h"
 #include "GameFramework/GameSession.h"
 #include "GameFramework/GameState.h"
+#include "Kismet/GameplayStatics.h"
 #include "Net/UnrealNetwork.h"
 #include "Net/Core/PushModel/PushModel.h"
 #include "Tags/AVVMGameplayTags.h"
@@ -79,29 +82,31 @@ void UGameStateTeamComponent::BeginPlay()
 	OwningOuter = Outer;
 
 #if WITH_SERVER_CODE
-	if (Outer->HasAuthority())
+	if (!Outer->HasAuthority())
 	{
-		GetTeamRuleOnAuthority();
+		return;
+	}
 
-		FAVVMOnChannelNotifiedSingleCastDelegate Callback;
-		Callback.BindDynamic(this, &UGameStateTeamComponent::OnPlayerStateAddedOrRemoved);
+	GetTeamRuleOnAuthority();
 
-		FAVVMObserverContextArgs ContextArgs;
-		ContextArgs.ChannelTag = TAG_AVVMGAMEPLAY_GAMESTATE_ONPLAYERSTATE_ADDED_OR_REMOVED;
-		ContextArgs.Callback = Callback;
-		UAVVMNotificationSubsystem::Static_RegisterObserver(this, ContextArgs);
-		
-		auto* GameMode = Cast<AAVVMGameMode>(Outer->AuthorityGameMode);
-		if (IsValid(GameMode))
-		{
-			GameMode->GetOnPlayerReadyForUnregistration().AddUObject(this, &UGameStateTeamComponent::OnPlayerStateLogout);
-			GameMode->GetOnPlayerReadyForRegistration().AddUObject(this, &UGameStateTeamComponent::OnPlayerStatePostLogin);
-		}
+	FAVVMOnChannelNotifiedSingleCastDelegate Callback;
+	Callback.BindDynamic(this, &UGameStateTeamComponent::OnPlayerStateAddedOrRemoved);
 
-		for (const APlayerState* NewPlayerState : Outer->PlayerArray)
-		{
-			OnPlayerStateAdded(NewPlayerState);
-		}
+	FAVVMObserverContextArgs ContextArgs;
+	ContextArgs.ChannelTag = TAG_AVVMGAMEPLAY_GAMESTATE_ONPLAYERSTATE_ADDED_OR_REMOVED;
+	ContextArgs.Callback = Callback;
+	UAVVMNotificationSubsystem::Static_RegisterObserver(this, ContextArgs);
+
+	auto* GameMode = Cast<AAVVMGameMode>(Outer->AuthorityGameMode);
+	if (IsValid(GameMode))
+	{
+		GameMode->GetOnPlayerReadyForUnregistration().AddUObject(this, &UGameStateTeamComponent::OnPlayerStateLogout);
+		GameMode->GetOnPlayerReadyForRegistration().AddUObject(this, &UGameStateTeamComponent::OnPlayerStatePostLogin);
+	}
+
+	for (const APlayerState* NewPlayerState : Outer->PlayerArray)
+	{
+		OnPlayerStateAdded(NewPlayerState);
 	}
 #endif
 }
@@ -112,12 +117,6 @@ void UGameStateTeamComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
 
 	StreamableHandle.Reset();
 
-	for (auto Iterator = Teams.CreateIterator(); Iterator; ++Iterator)
-	{
-		RemoveReplicatedSubObject(Iterator->Get());
-		Iterator.RemoveCurrentSwap();
-	}
-
 	auto* Outer = Cast<AGameState>(OwningOuter.Get());
 	if (!ensureAlwaysMsgf(IsValid(Outer), TEXT("Invalid Outer!")))
 	{
@@ -125,26 +124,65 @@ void UGameStateTeamComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	}
 
 	AVVM_LOGGER_LOG(LogTeamSample,
-					Outer,
-					Outer,
-					TEXT("Removing %s."),
-					*GetNameSafe(UGameStateTeamComponent::StaticClass()));
+	                Outer,
+	                Outer,
+	                TEXT("Removing %s."),
+	                *GetNameSafe(UGameStateTeamComponent::StaticClass()));
 
 #if WITH_SERVER_CODE
-	if (Outer->HasAuthority())
+	if (!Outer->HasAuthority())
 	{
-		FAVVMObserverContextArgs ContextArgs;
-		ContextArgs.ChannelTag = TAG_AVVMGAMEPLAY_GAMESTATE_ONPLAYERSTATE_ADDED_OR_REMOVED;
-		UAVVMNotificationSubsystem::Static_UnregisterObserver(this, ContextArgs);
-		
-		auto* GameMode = Cast<AAVVMGameMode>(Outer->AuthorityGameMode);
-		if (IsValid(GameMode))
-		{
-			GameMode->GetOnPlayerReadyForUnregistration().RemoveAll(this);
-			GameMode->GetOnPlayerReadyForRegistration().RemoveAll(this);
-		}
+		return;
+	}
+
+	for (auto Iterator = Teams.CreateIterator(); Iterator; ++Iterator)
+	{
+		RemoveReplicatedSubObject(Iterator->Get());
+		Iterator.RemoveCurrentSwap();
+	}
+
+	FAVVMObserverContextArgs ContextArgs;
+	ContextArgs.ChannelTag = TAG_AVVMGAMEPLAY_GAMESTATE_ONPLAYERSTATE_ADDED_OR_REMOVED;
+	UAVVMNotificationSubsystem::Static_UnregisterObserver(this, ContextArgs);
+
+	auto* GameMode = Cast<AAVVMGameMode>(Outer->AuthorityGameMode);
+	if (IsValid(GameMode))
+	{
+		GameMode->GetOnPlayerReadyForUnregistration().RemoveAll(this);
+		GameMode->GetOnPlayerReadyForRegistration().RemoveAll(this);
 	}
 #endif
+}
+
+void UGameStateTeamComponent::Static_TrySwitchTeam(const UObject* WorldContextObject,
+                                                   const APlayerState* NewPlayerState,
+                                                   const FGameplayTag& NewTeamTag)
+{
+	auto* GameStateTeamComponent = UGameStateTeamComponent::GetActorComponent(UGameplayStatics::GetGameState(WorldContextObject));
+	if (IsValid(GameStateTeamComponent))
+	{
+		GameStateTeamComponent->TrySwitchTeam(NewPlayerState, NewTeamTag);
+	}
+}
+
+void UGameStateTeamComponent::Static_TryForfaiting(const UObject* WorldContextObject,
+                                                   const APlayerState* NewPlayerState)
+{
+	auto* GameStateTeamComponent = UGameStateTeamComponent::GetActorComponent(UGameplayStatics::GetGameState(WorldContextObject));
+	if (IsValid(GameStateTeamComponent))
+	{
+		GameStateTeamComponent->TryForfaiting(NewPlayerState);
+	}
+}
+
+const TArray<UTeamObject*>& UGameStateTeamComponent::GetTeamObjects() const
+{
+	return Teams;
+}
+
+UGameStateTeamComponent* UGameStateTeamComponent::GetActorComponent(const AActor* NewActor)
+{
+	return IsValid(NewActor) ? NewActor->GetComponentByClass<UGameStateTeamComponent>() : nullptr;
 }
 
 void UGameStateTeamComponent::OnPlayerStateAddedOrRemoved(const TInstancedStruct<FAVVMNotificationPayload>& NewPayload)
@@ -266,8 +304,9 @@ void UGameStateTeamComponent::GetTeamRuleOnAuthority()
 	auto* WorldSettings = Cast<AAVVMWorldSetting>(World->GetWorldSettings());
 	if (IsValid(WorldSettings))
 	{
+		// @gdemers IMPORTANT : Automated Test fail to cache streamable handle during async process for some unknown reason.
 		const auto Callback = FStreamableDelegate::CreateWeakLambda(this, OnAsyncLoadComplete, TWeakObjectPtr(this), TWeakObjectPtr(WorldSettings));
-		StreamableHandle = WorldSettings->AsyncLoadPluginRule(UTeamSettings::GetTeamRuleClass(), Callback);
+		WorldSettings->SyncLoadPluginRule(UTeamSettings::GetTeamRuleClass(), Callback, StreamableHandle);
 	}
 }
 
@@ -293,14 +332,44 @@ void UGameStateTeamComponent::RequestTeams()
 	// connections joining the game.
 	SynchronizationLock.Lock();
 
-	// @gdemers we expect your project to have some form of backend from which we can retrieve information
-	// based on GameSession information.
-	FOnBackendTeamRequestCompleteDelegate Callback;
-	Callback.BindDynamic(this, &UGameStateTeamComponent::OnTeamReceived);
-	GetBackendTeams(Callback);
+	// @gdemers we need to prevent retrieving connection Id of Player whos UniqueNetId has already been
+	// unregistered from the AVVMGameSession. This may be due to an early leave/disconnect, or map transition.
+	const TArray<APlayerState*> PendingPlayers = ClearDanglingPlayerStates();
+	if (PendingPlayers.IsEmpty())
+	{
+		SynchronizationLock.UnLock();
+	}
+	else
+	{
+		// @gdemers we expect your project to have some form of backend from which we can retrieve information
+		// based on GameSession information.
+		FOnBackendTeamRequestCompleteDelegate Callback;
+		Callback.BindDynamic(this, &UGameStateTeamComponent::OnTeamReceived);
+		GetBackendTeams(PendingPlayers, Callback);
+	}
 }
 
-void UGameStateTeamComponent::GetBackendTeams(const FOnBackendTeamRequestCompleteDelegate& Callback)
+TArray<APlayerState*> UGameStateTeamComponent::ClearDanglingPlayerStates()
+{
+	TArray<APlayerState*> OutResults{};
+	for (auto Iterator = PendingPlayerStates.CreateIterator(); Iterator; ++Iterator)
+	{
+		if (!Iterator->IsValid() || (Iterator->IsValid() && !AAVVMGameSession::Static_IsPlayerPresent(this, Iterator->Get())))
+		{
+			PendingPlayerStates.RemoveSingleSwap(*Iterator);
+		}
+		else
+		{
+			// @gdemers BP_RequestGameSessionParties call require non const ptr to compile
+			OutResults.Add(const_cast<APlayerState*>(Iterator->Get()));
+		}
+	}
+
+	return OutResults;
+}
+
+void UGameStateTeamComponent::GetBackendTeams(const TArray<APlayerState*>& PendingPlayers,
+                                              const FOnBackendTeamRequestCompleteDelegate& Callback)
 {
 	const auto* GameState = Cast<AGameState>(OwningOuter.Get());
 	if (!IsValid(GameState))
@@ -317,13 +386,26 @@ void UGameStateTeamComponent::GetBackendTeams(const FOnBackendTeamRequestComplet
 	const AGameSession* GameSession = GameMode->GameSession;
 	if (IsValid(GameSession))
 	{
-		BP_RequestGameSessionParties(GameSession->SessionName, Callback);
+		BP_RequestGameSessionParties(GameSession->SessionName, PendingPlayers, Callback);
 	}
 }
 
-void UGameStateTeamComponent::OnTeamReceived(const bool bWasSuccess,
-                                             const TArray<FAVVMPartyProxy>& NewParties)
+void UGameStateTeamComponent::BP_ExecuteDelegateCallback(const FOnBackendTeamRequestCompleteDelegate& Callback,
+                                                         const bool bWasSuccess,
+                                                         const TArray<FAVVMParty>& NewParties)
 {
+	Callback.ExecuteIfBound(bWasSuccess, NewParties);
+}
+
+void UGameStateTeamComponent::OnTeamReceived(const bool bWasSuccess,
+                                             const TArray<FAVVMParty>& NewParties)
+{
+	if (NewParties.IsEmpty())
+	{
+		SynchronizationLock.UnLock();
+		return;
+	}
+
 	const auto OutOfScopeCallback = [](const TWeakObjectPtr<UGameStateTeamComponent>& Caller)
 	{
 		if (Caller.IsValid())
@@ -340,6 +422,14 @@ void UGameStateTeamComponent::OnTeamReceived(const bool bWasSuccess,
 		return;
 	}
 
+	// @gdemers we need to clear again any dangling reference to prevent possible false access to
+	// invalid player connection.
+	const TArray<APlayerState*> PendingPlayers = ClearDanglingPlayerStates();
+	if (PendingPlayers.IsEmpty())
+	{
+		return;
+	}
+
 	MARK_PROPERTY_DIRTY_FROM_NAME(UGameStateTeamComponent, Teams, this);
 	for (auto Iterator = Teams.CreateIterator(); Iterator; ++Iterator)
 	{
@@ -348,7 +438,7 @@ void UGameStateTeamComponent::OnTeamReceived(const bool bWasSuccess,
 
 	TArray<UTeamObject*> OutTeam = MoveTemp(Teams);
 	TArray<TWeakObjectPtr<const APlayerState>> OldUnassignedPlayers = MoveTemp(PendingPlayerStates);
-	UTeamUtils::CreateOrAppendTeams(this, NewParties, TeamRule.Get(), OldUnassignedPlayers, OutTeam);
+	UTeamUtils::CreateOrAppendTeams(OwningOuter.Get(), NewParties, TeamRule.Get(), OldUnassignedPlayers, OutTeam);
 	PendingPlayerStates.Append(OldUnassignedPlayers);
 
 	Teams.Reset(OutTeam.Num());
@@ -388,4 +478,45 @@ void UGameStateTeamComponent::OnRep_OnTeamChanged(const TArray<UTeamObject*>& Ol
 		ContextArgs.Target = OwningOuter.Get();
 		UAVVMNotificationSubsystem::Static_BroadcastChannel(this, ContextArgs);
 	}
+}
+
+void UGameStateTeamComponent::TrySwitchTeam_Implementation(const APlayerState* NewPlayerState,
+                                                           const FGameplayTag& NewTeamTag)
+{
+	const auto* Team = UNonReplicatedPlayerStateTeamComponent::Static_GetTeamObject(NewPlayerState);
+	if (!ensureAlwaysMsgf(IsValid(Team), TEXT("Invalid Team!")))
+	{
+		return;
+	}
+
+	AVVM_LOGGER_LOG(LogTeamSample,
+	                this,
+	                NewPlayerState,
+	                TEXT("Player attempt changing team tag from %s, to %s."),
+	                *Team->GetTeamTag().ToString(),
+	                *NewTeamTag.ToString());
+
+	FSwitchTeamContext Context;
+	Context.OldTeamTag = Team->GetTeamTag();
+	Context.NewTeamTag = NewTeamTag;
+	Context.PlayerState = NewPlayerState;
+
+	IDoesTeamProviderSupportExecution::Execute_SwitchTeam(OwningOuter.Get(), Context);
+}
+
+void UGameStateTeamComponent::TryForfaiting_Implementation(const APlayerState* NewPlayerState)
+{
+	const auto* Team = UNonReplicatedPlayerStateTeamComponent::Static_GetTeamObject(NewPlayerState);
+	if (!ensureAlwaysMsgf(IsValid(Team), TEXT("Invalid Team!")))
+	{
+		return;
+	}
+
+	AVVM_LOGGER_LOG(LogTeamSample,
+	                this,
+	                NewPlayerState,
+	                TEXT("Player attempt forfeit on team %s."),
+	                *GetNameSafe(Team));
+
+	IDoesTeamProviderSupportExecution::Execute_Forfait(OwningOuter.Get(), NewPlayerState);
 }

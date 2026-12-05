@@ -34,7 +34,7 @@ void UAVVMPlayerManagerViewModel::SetPlayerConnections(const UAVVMOnlinePlayerSt
 	const auto* StringPayload = Payload.GetPtr<FAVVMStringPayload>();
 	if (StringPayload != nullptr)
 	{
-		TArray<FAVVMPlayerConnectionProxy> OutResult;
+		TArray<FAVVMPlayerConnection> OutResult;
 		JsonParser->FromString(*StringPayload, OutResult);
 		UE_MVVM_SET_PROPERTY_VALUE(PlayerConnections, OutResult);
 	}

@@ -82,6 +82,10 @@ public:
 	FAVVMOnGameSessionEnding_RequestPlayerUpdateDelegate& GetOnGameSessionEnding_RequestPlayerUpdate();
 
 	UFUNCTION(BlueprintCallable)
+	static bool Static_IsPlayerPresent(const UObject* WorldContextObject,
+	                                   const APlayerState* PlayerState);
+
+	UFUNCTION(BlueprintCallable)
 	static int32 Static_GetPlayerConnectionId(const UObject* WorldContextObject,
 	                                          const APlayerState* PlayerState);
 
@@ -102,6 +106,10 @@ public:
 	UFUNCTION(BlueprintCallable)
 	static int32 Static_GetPlayerPresetId(const UObject* WorldContextObject,
 	                                      const APlayerState* PlayerState);
+
+	UFUNCTION(BlueprintCallable)
+	static FString Static_GetPlayerUniqueId(const UObject* WorldContextObject,
+	                                        const int32 PlayerConnectionId);
 
 	UFUNCTION(BlueprintCallable)
 	static TArray<int32> Static_GetPlayerPresetItems(const UObject* WorldContextObject,
@@ -156,6 +164,7 @@ protected:
 	int32 GetPlayerConnectionId(const APlayerState* PlayerState) const;
 	int32 GetPlayerProfileId(const APlayerState* PlayerState) const;
 	int32 GetPlayerPresetId(const APlayerState* PlayerState) const;
+	FString GetPlayerUniqueId(const int32 PlayerConnectionId) const;
 	TArray<int32> GetPlayerPresetItems(const int32 ProfileId) const;
 	TArray<int32> GetPlayerInventoryDependencyGraph(const int32 ProfileId) const;
 	TArray<int32> GetPlayerInventoryItems(const int32 ProfileId) const;
@@ -180,6 +189,7 @@ protected:
 private:
 	void AddPlayer(const APlayerController* NewPlayer, FString&& UniqueNetId);
 	void RemovePlayer(const FString& UniqueNetId);
+	bool IsPlayerPresent(const APlayerState* PlayerState) const;
 	virtual int32 ResolveNewPlayerConnection(const FString& UniqueNetId);
 	virtual void CleanupOldPlayerConnection(const int32 PlayerConnectionId);
 };

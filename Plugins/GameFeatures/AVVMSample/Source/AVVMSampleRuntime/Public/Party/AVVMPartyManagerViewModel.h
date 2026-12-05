@@ -24,7 +24,7 @@
 #include "AVVMOnlineInterface.h"
 #include "AVVMViewModelFNameHelper.h"
 #include "MVVMViewModelBase.h"
-#include "Backend/AVVMOnlinePlayerProxy.h"
+#include "Backend/AVVMOnlinePlayer.h"
 
 #include "AVVMPartyManagerViewModel.generated.h"
 
@@ -52,8 +52,8 @@ public:
 
 protected:
 	UPROPERTY(Transient, BlueprintReadOnly, FieldNotify)
-	TArray<FAVVMPartyProxy> Parties{};
+	TArray<FAVVMParty> Parties{};
 
 	UPROPERTY(Transient, BlueprintReadOnly, FieldNotify)
-	FAVVMPartyProxy LocalParty{};
+	FAVVMParty LocalParty{};
 };

@@ -23,7 +23,7 @@
 
 void UAVVMPlayerProfileViewModel::SetPlayerProfile(const TInstancedStruct<FAVVMNotificationPayload>& Payload)
 {
-	const auto* NewPlayerProfile = Payload.GetPtr<FAVVMPlayerProfileProxy>();
+	const auto* NewPlayerProfile = Payload.GetPtr<FAVVMPlayerProfile>();
 	if (NewPlayerProfile != nullptr)
 	{
 		UE_MVVM_SET_PROPERTY_VALUE(PlayerProfile, *NewPlayerProfile);

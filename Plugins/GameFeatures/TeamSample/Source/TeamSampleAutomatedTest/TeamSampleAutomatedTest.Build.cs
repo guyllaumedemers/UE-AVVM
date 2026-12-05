@@ -37,9 +37,11 @@ public class TeamSampleAutomatedTest : ModuleRules
 				"Core",
 				"CoreUObject",
 				"DataRegistry",
+				"DeveloperSettings",
 				"Engine",
 				"FunctionalTesting",
 				"GameplayTags",
+				"ModularGameplayActors",
 				"TeamSample",
 			}
 		);

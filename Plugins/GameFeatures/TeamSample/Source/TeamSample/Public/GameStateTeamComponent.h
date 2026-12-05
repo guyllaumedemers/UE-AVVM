@@ -30,7 +30,7 @@
 
 class APlayerState;
 struct FAVVMNotificationPayload;
-struct FAVVMPartyProxy;
+struct FAVVMParty;
 class FUniqueNetId;
 struct FStreamableHandle;
 class UTeamObject;
@@ -38,7 +38,7 @@ class UTeamRule;
 
 DECLARE_DYNAMIC_DELEGATE_TwoParams(FOnBackendTeamRequestCompleteDelegate,
                                    const bool, bWasSuccess,
-                                   const TArray<FAVVMPartyProxy>&, NewParties);
+                                   const TArray<FAVVMParty>&, NewParties);
 
 /**
  *	Class description:
@@ -57,7 +57,21 @@ public:
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
+	UFUNCTION(BlueprintCallable)
+	static void Static_TrySwitchTeam(const UObject* WorldContextObject,
+	                                 const APlayerState* NewPlayerState,
+	                                 const FGameplayTag& NewTeamTag);
+
+	UFUNCTION(BlueprintCallable)
+	static void Static_TryForfaiting(const UObject* WorldContextObject,
+	                                 const APlayerState* NewPlayerState);
+
+	UFUNCTION(BlueprintCallable)
+	const TArray<UTeamObject*>& GetTeamObjects() const;
+
 protected:
+	static UGameStateTeamComponent* GetActorComponent(const AActor* NewActor);
+
 	UFUNCTION(CallInEditor)
 	void OnPlayerStateAddedOrRemoved(const TInstancedStruct<FAVVMNotificationPayload>& NewPayload);
 
@@ -66,22 +80,36 @@ protected:
 
 	UFUNCTION()
 	void OnPlayerStateRemoved(const APlayerState* NewPlayerState);
-	
+
 	void OnPlayerStatePostLogin(const FUniqueNetId& NewPlayerId, const APlayerState* NewPlayerState);
 	void OnPlayerStateLogout(const FUniqueNetId& NewPlayerId, const APlayerState* NewPlayerState);
 
 	void GetTeamRuleOnAuthority();
 	void RequestTeams();
-	void GetBackendTeams(const FOnBackendTeamRequestCompleteDelegate& Callback);
+	TArray<APlayerState*> ClearDanglingPlayerStates();
+	void GetBackendTeams(const TArray<APlayerState*>& PendingPlayers, const FOnBackendTeamRequestCompleteDelegate& Callback);
 
 	UFUNCTION(BlueprintImplementableEvent)
-	void BP_RequestGameSessionParties(const FName SessionName, const FOnBackendTeamRequestCompleteDelegate& Callback);
+	void BP_RequestGameSessionParties(const FName SessionName,
+	                                  const TArray<APlayerState*>& PendingPlayers,
+	                                  const FOnBackendTeamRequestCompleteDelegate& Callback);
 
-	UFUNCTION()
-	void OnTeamReceived(const bool bWasSuccess, const TArray<FAVVMPartyProxy>& NewParties);
+	UFUNCTION(BlueprintCallable)
+	void BP_ExecuteDelegateCallback(const FOnBackendTeamRequestCompleteDelegate& Callback,
+	                                const bool bWasSuccess,
+	                                const TArray<FAVVMParty>& NewParties);
+
+	UFUNCTION(CallInEditor)
+	void OnTeamReceived(const bool bWasSuccess, const TArray<FAVVMParty>& NewParties);
 
 	UFUNCTION()
 	void OnRep_OnTeamChanged(const TArray<UTeamObject*>& OldTeams);
+
+	UFUNCTION(Server, Reliable)
+	void TrySwitchTeam(const APlayerState* NewPlayerState, const FGameplayTag& NewTeamTag);
+
+	UFUNCTION(Server, Reliable)
+	void TryForfaiting(const APlayerState* NewPlayerState);
 
 	UPROPERTY(Transient, BlueprintReadOnly)
 	TWeakObjectPtr<const UTeamRule> TeamRule = nullptr;

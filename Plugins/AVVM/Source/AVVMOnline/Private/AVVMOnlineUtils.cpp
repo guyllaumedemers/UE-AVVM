@@ -21,7 +21,6 @@
 
 #include "AVVMOnlineInterface.h"
 #include "AVVMToolkitUtils.h"
-#include "Backend/AVVMOnlinePlayerProxy.h"
 #include "Engine/GameInstance.h"
 #include "Engine/LocalPlayer.h"
 #include "GameFramework/PlayerState.h"
@@ -126,27 +125,27 @@ bool UAVVMOnlineUtils::GetOuterOnlineStoreInterface(const UObject* DerivedChild,
 
 FString UAVVMOnlineUtils::SerializePlayerWallet(const TInstancedStruct<FAVVMNotificationPayload>& Payload)
 {
-	return SerializeToString<FAVVMPlayerWalletProxy>(Payload);
+	return SerializeToString<FAVVMPlayerWallet>(Payload);
 }
 
 FString UAVVMOnlineUtils::SerializePlayerProfile(const TInstancedStruct<FAVVMNotificationPayload>& Payload)
 {
-	return SerializeToString<FAVVMPlayerProfileProxy>(Payload);
+	return SerializeToString<FAVVMPlayerProfile>(Payload);
 }
 
 FString UAVVMOnlineUtils::SerializeHostConfiguration(const TInstancedStruct<FAVVMNotificationPayload>& Payload)
 {
-	return SerializeToString<FAVVMHostConfigurationProxy>(Payload);
+	return SerializeToString<FAVVMHostConfiguration>(Payload);
 }
 
 FString UAVVMOnlineUtils::SerializeParty(const TInstancedStruct<FAVVMNotificationPayload>& Payload)
 {
-	return SerializeToString<FAVVMPartyProxy>(Payload);
+	return SerializeToString<FAVVMParty>(Payload);
 }
 
 FString UAVVMOnlineUtils::SerializePlayerConnection(const TInstancedStruct<FAVVMNotificationPayload>& Payload)
 {
-	return SerializeToString<FAVVMPlayerConnectionProxy>(Payload);
+	return SerializeToString<FAVVMPlayerConnection>(Payload);
 }
 
 FString UAVVMOnlineUtils::SerializePlayerChallenge(const TInstancedStruct<FAVVMNotificationPayload>& Payload)
@@ -161,27 +160,27 @@ FString UAVVMOnlineUtils::SerializePlayerResource(const TInstancedStruct<FAVVMNo
 
 TInstancedStruct<FAVVMNotificationPayload> UAVVMOnlineUtils::GetPlayerWallet(const FString& Payload)
 {
-	return DeserializeString<FAVVMPlayerWalletProxy>(Payload);
+	return DeserializeString<FAVVMPlayerWallet>(Payload);
 }
 
 TInstancedStruct<FAVVMNotificationPayload> UAVVMOnlineUtils::GetPlayerProfile(const FString& Payload)
 {
-	return DeserializeString<FAVVMPlayerProfileProxy>(Payload);
+	return DeserializeString<FAVVMPlayerProfile>(Payload);
 }
 
 TInstancedStruct<FAVVMNotificationPayload> UAVVMOnlineUtils::GetHostConfiguration(const FString& Payload)
 {
-	return DeserializeString<FAVVMHostConfigurationProxy>(Payload);
+	return DeserializeString<FAVVMHostConfiguration>(Payload);
 }
 
 TInstancedStruct<FAVVMNotificationPayload> UAVVMOnlineUtils::GetParty(const FString& Payload)
 {
-	return DeserializeString<FAVVMPartyProxy>(Payload);
+	return DeserializeString<FAVVMParty>(Payload);
 }
 
 TInstancedStruct<FAVVMNotificationPayload> UAVVMOnlineUtils::GetPlayerConnection(const FString& Payload)
 {
-	return DeserializeString<FAVVMPlayerConnectionProxy>(Payload);
+	return DeserializeString<FAVVMPlayerConnection>(Payload);
 }
 
 TInstancedStruct<FAVVMNotificationPayload> UAVVMOnlineUtils::GetPlayerChallenge(const FString& Payload)

@@ -37,40 +37,31 @@ class UTeamObject;
 /**
  *	Class description:
  *
- *	UPlayerStateTeamComponent is a server-client component that identify APlayerState parenting to a remote Team. User
+ *	UNonReplicatedPlayerStateTeamComponent is a server-client component that identify APlayerState parenting to a remote Team. User
  *	requests for team actions should be piped through this component.
+ *	
+ *	Note : Due to SubObjectReplication list being handled on the UGameStateTeamComponent, Replication of the Owning team isnt required,
+ *	and instead is simulated on both server-client.
  */
 UCLASS(ClassGroup=("Team"), Blueprintable, meta=(BlueprintSpawnableComponent))
-class TEAMSAMPLE_API UPlayerStateTeamComponent : public UActorComponent
+class TEAMSAMPLE_API UNonReplicatedPlayerStateTeamComponent : public UActorComponent
 {
 	GENERATED_BODY()
 
 public:
-	UPlayerStateTeamComponent(const FObjectInitializer& ObjectInitializer);
-	virtual void GetLifetimeReplicatedProps(TArray<class FLifetimeProperty>& OutLifetimeProps) const override;
+	UNonReplicatedPlayerStateTeamComponent(const FObjectInitializer& ObjectInitializer);
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
 	UFUNCTION(BlueprintCallable)
-	static void Static_TrySwitchTeam(const APlayerState* NewPlayerState, const FGameplayTag& NewTeamTag);
-
-	UFUNCTION(BlueprintCallable)
-	static void Static_TryForfaiting(const APlayerState* NewPlayerState);
+	static const UTeamObject* Static_GetTeamObject(const APlayerState* NewPlayerState);
 
 protected:
-	static UPlayerStateTeamComponent* GetActorComponent(const AActor* NewActor);
-	void SetTeam(UTeamObject* NewTeam);
+	static UNonReplicatedPlayerStateTeamComponent* GetActorComponent(const AActor* NewActor);
+	void SetTeam(const UTeamObject* NewTeam);
+	const UTeamObject* GetTeamObject() const;
 
-	UFUNCTION(Server, Reliable)
-	void TrySwitchTeam(const FGameplayTag& NewTeamTag);
-
-	UFUNCTION(Server, Reliable)
-	void TryForfaiting();
-	
-	UFUNCTION()
-	void OnRep_OnTeamOwnershipChanged(const TWeakObjectPtr<UTeamObject>& OldTeam);
-
-	UPROPERTY(Transient, BlueprintReadOnly, ReplicatedUsing="OnRep_OnTeamOwnershipChanged")
+	UPROPERTY(Transient, BlueprintReadOnly)
 	TWeakObjectPtr<const UTeamObject> OwningTeam = nullptr;
 
 	UPROPERTY(Transient, BlueprintReadOnly)
@@ -79,6 +70,6 @@ protected:
 	friend class UTeamObject;
 
 #if WITH_AUTOMATION_TESTS
-	friend class AAutomatedTestPlayerStateTeamActor;
+	friend class ATeamNetTestReplicatedPlayerState;
 #endif
 };

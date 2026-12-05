@@ -34,7 +34,7 @@ void UAVVMPartyManagerViewModel::SetParties(const UAVVMOnlinePlayerStringParser*
 	const auto* StringPayload = Payload.GetPtr<FAVVMStringPayload>();
 	if (StringPayload != nullptr)
 	{
-		TArray<FAVVMPartyProxy> OutResult;
+		TArray<FAVVMParty> OutResult;
 		JsonParser->FromString(*StringPayload, OutResult);
 		UE_MVVM_SET_PROPERTY_VALUE(Parties, OutResult);
 	}
@@ -42,7 +42,7 @@ void UAVVMPartyManagerViewModel::SetParties(const UAVVMOnlinePlayerStringParser*
 
 void UAVVMPartyManagerViewModel::SetLocalParty(const TInstancedStruct<FAVVMNotificationPayload>& Payload)
 {
-	const auto* NewLocalParty = Payload.GetPtr<FAVVMPartyProxy>();
+	const auto* NewLocalParty = Payload.GetPtr<FAVVMParty>();
 	if (NewLocalParty != nullptr)
 	{
 		UE_MVVM_SET_PROPERTY_VALUE(LocalParty, *NewLocalParty);

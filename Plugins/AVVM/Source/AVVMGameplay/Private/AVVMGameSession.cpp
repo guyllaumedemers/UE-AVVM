@@ -30,6 +30,13 @@
 #include "Kismet/GameplayStatics.h"
 #include "Tags/AVVMOnlineTags.h"
 
+bool AAVVMGameSession::Static_IsPlayerPresent(const UObject* WorldContextObject,
+                                              const APlayerState* PlayerState)
+{
+	const AAVVMGameSession* GameSession = Get(WorldContextObject);
+	return IsValid(GameSession) ? GameSession->IsPlayerPresent(PlayerState) : false;
+}
+
 int32 AAVVMGameSession::Static_GetPlayerConnectionId(const UObject* WorldContextObject,
                                                      const APlayerState* PlayerState)
 {
@@ -71,6 +78,13 @@ int32 AAVVMGameSession::Static_GetPlayerPresetId(const UObject* WorldContextObje
 {
 	const AAVVMGameSession* GameSession = Get(WorldContextObject);
 	return IsValid(GameSession) ? GameSession->GetPlayerPresetId(PlayerState) : INDEX_NONE;
+}
+
+FString AAVVMGameSession::Static_GetPlayerUniqueId(const UObject* WorldContextObject,
+                                                   const int32 PlayerConnectionId)
+{
+	const AAVVMGameSession* GameSession = Get(WorldContextObject);
+	return IsValid(GameSession) ? GameSession->GetPlayerUniqueId(PlayerConnectionId) : FString{};
 }
 
 TArray<int32> AAVVMGameSession::Static_GetPlayerPresetItems(const UObject* WorldContextObject,
@@ -255,6 +269,12 @@ int32 AAVVMGameSession::GetPlayerPresetId(const APlayerState* PlayerState) const
 	{
 		return INDEX_NONE;
 	}
+}
+
+FString AAVVMGameSession::GetPlayerUniqueId(const int32 PlayerConnectionId) const
+{
+	const FString* SearchResult = SessionPayload.PlayerConnectionIds.FindKey(PlayerConnectionId);
+	return (SearchResult != nullptr) ? *SearchResult : FString{};
 }
 
 TArray<int32> AAVVMGameSession::GetPlayerPresetItems(const int32 ProfileId) const
@@ -605,6 +625,11 @@ void AAVVMGameSession::RemovePlayer(const FString& UniqueNetId)
 		CleanupOldPlayerConnection(PlayerConnectionId);
 		SessionPayload.PlayerConnectionIds.Remove(UniqueNetId);
 	}
+}
+
+bool AAVVMGameSession::IsPlayerPresent(const APlayerState* PlayerState) const
+{
+	return SessionPayload.PlayerConnectionIds.Contains(UAVVMOnlineUtils::GetUniqueNetId(PlayerState));
 }
 
 int32 AAVVMGameSession::ResolveNewPlayerConnection(const FString& UniqueNetId)

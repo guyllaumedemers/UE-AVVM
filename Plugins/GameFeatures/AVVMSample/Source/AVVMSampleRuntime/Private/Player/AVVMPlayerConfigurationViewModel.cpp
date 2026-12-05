@@ -23,14 +23,14 @@
 
 void UAVVMPlayerConfigurationViewModel::SetPlayerConnection(const TInstancedStruct<FAVVMNotificationPayload>& Payload)
 {
-	const auto* NewPlayerConnnection = Payload.GetPtr<FAVVMPlayerConnectionProxy>();
+	const auto* NewPlayerConnnection = Payload.GetPtr<FAVVMPlayerConnection>();
 	if (NewPlayerConnnection != nullptr)
 	{
 		UE_MVVM_SET_PROPERTY_VALUE(PlayerConnection, *NewPlayerConnnection);
 	}
 }
 
-bool UAVVMPlayerConfigurationViewModel::DoesMatchPlayerConnection(const FAVVMPlayerConnectionProxy& RemotePlayerConnection)
+bool UAVVMPlayerConfigurationViewModel::DoesMatchPlayerConnection(const FAVVMPlayerConnection& RemotePlayerConnection)
 {
 	return (PlayerConnection == RemotePlayerConnection);
 }

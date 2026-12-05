@@ -20,39 +20,27 @@
 #include "PlayerStateTeamComponent.h"
 
 #include "AVVMLogger.h"
-#include "DoesTeamProviderSupportExecution.h"
 #include "TeamObject.h"
 #include "TeamSampleModule.h"
 #include "GameFramework/GameStateBase.h"
 #include "GameFramework/PlayerState.h"
 #include "Kismet/GameplayStatics.h"
 #include "Net/UnrealNetwork.h"
-#include "Net/Core/PushModel/PushModel.h"
 #include "Tags/TeamTags.h"
 
-UPlayerStateTeamComponent::UPlayerStateTeamComponent(const FObjectInitializer& ObjectInitializer)
+UNonReplicatedPlayerStateTeamComponent::UNonReplicatedPlayerStateTeamComponent(const FObjectInitializer& ObjectInitializer)
 	: Super(ObjectInitializer)
 {
 	PrimaryComponentTick.bCanEverTick = false;
 	PrimaryComponentTick.bStartWithTickEnabled = false;
 	PrimaryComponentTick.bAllowTickBatching = false;
 	PrimaryComponentTick.bAllowTickOnDedicatedServer = false;
-	SetIsReplicatedByDefault(true);
-	
-	bReplicateUsingRegisteredSubObjectList = true;
+	SetIsReplicatedByDefault(false);
+
+	bReplicateUsingRegisteredSubObjectList = false;
 }
 
-void UPlayerStateTeamComponent::GetLifetimeReplicatedProps(TArray<class FLifetimeProperty>& OutLifetimeProps) const
-{
-	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
-
-	FDoRepLifetimeParams Params;
-	Params.bIsPushBased = true;
-
-	DOREPLIFETIME_WITH_PARAMS_FAST(UPlayerStateTeamComponent, OwningTeam, Params);
-}
-
-void UPlayerStateTeamComponent::BeginPlay()
+void UNonReplicatedPlayerStateTeamComponent::BeginPlay()
 {
 	Super::BeginPlay();
 
@@ -66,20 +54,14 @@ void UPlayerStateTeamComponent::BeginPlay()
 	                Outer,
 	                Outer,
 	                TEXT("Adding %s."),
-	                *GetNameSafe(UPlayerStateTeamComponent::StaticClass()));
+	                *GetNameSafe(UNonReplicatedPlayerStateTeamComponent::StaticClass()));
 
 	OwningOuter = Outer;
 }
 
-void UPlayerStateTeamComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
+void UNonReplicatedPlayerStateTeamComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
 	Super::EndPlay(EndPlayReason);
-
-	const UTeamObject* Team = OwningTeam.Get();
-	if (IsValid(Team))
-	{
-		RemoveReplicatedSubObject(const_cast<UTeamObject*>(Team));
-	}
 
 	auto* Outer = OwningOuter.Get();
 	if (!ensureAlwaysMsgf(IsValid(Outer), TEXT("Invalid Outer!")))
@@ -91,67 +73,34 @@ void UPlayerStateTeamComponent::EndPlay(const EEndPlayReason::Type EndPlayReason
 	                Outer,
 	                Outer,
 	                TEXT("Removing %s."),
-	                *GetNameSafe(UPlayerStateTeamComponent::StaticClass()));
+	                *GetNameSafe(UNonReplicatedPlayerStateTeamComponent::StaticClass()));
 }
 
-void UPlayerStateTeamComponent::Static_TrySwitchTeam(const APlayerState* NewPlayerState, const FGameplayTag& NewTeamTag)
+const UTeamObject* UNonReplicatedPlayerStateTeamComponent::Static_GetTeamObject(const APlayerState* NewPlayerState)
 {
-	auto* TeamComponent = UPlayerStateTeamComponent::GetActorComponent(NewPlayerState);
-	if (IsValid(TeamComponent))
-	{
-		TeamComponent->TrySwitchTeam(NewTeamTag);
-	}
+	const auto* PlayerStateTeamComponent = UNonReplicatedPlayerStateTeamComponent::GetActorComponent(NewPlayerState);
+	return IsValid(PlayerStateTeamComponent) ? PlayerStateTeamComponent->GetTeamObject() : nullptr;
 }
 
-void UPlayerStateTeamComponent::Static_TryForfaiting(const APlayerState* NewPlayerState)
+UNonReplicatedPlayerStateTeamComponent* UNonReplicatedPlayerStateTeamComponent::GetActorComponent(const AActor* NewActor)
 {
-	auto* TeamComponent = UPlayerStateTeamComponent::GetActorComponent(NewPlayerState);
-	if (IsValid(TeamComponent))
-	{
-		TeamComponent->TryForfaiting();
-	}
+	return IsValid(NewActor) ? NewActor->GetComponentByClass<UNonReplicatedPlayerStateTeamComponent>() : nullptr;
 }
 
-UPlayerStateTeamComponent* UPlayerStateTeamComponent::GetActorComponent(const AActor* NewActor)
+void UNonReplicatedPlayerStateTeamComponent::SetTeam(const UTeamObject* NewTeam)
 {
-	return IsValid(NewActor) ? NewActor->GetComponentByClass<UPlayerStateTeamComponent>() : nullptr;
-}
+	const UTeamObject* OldTeam = OwningTeam.Get();
+	OwningTeam = NewTeam;
 
-void UPlayerStateTeamComponent::SetTeam(UTeamObject* NewTeam)
-{
-#if WITH_SERVER_CODE
+#if !WITH_SERVER_CODE
 	auto* Outer = OwningOuter.Get();
 	if (!ensureAlwaysMsgf(IsValid(Outer), TEXT("Invalid Outer!")))
 	{
 		return;
 	}
 
-	if (Outer->HasAuthority())
-	{
-		UTeamObject* OldTeam = const_cast<UTeamObject*>(OwningTeam.Get());
-		RemoveReplicatedSubObject(OldTeam);
-		AddReplicatedSubObject(NewTeam);
-
-		// TODO @gdemers add registration to delegate on the UTeamObject to respond to events such as
-		// votes, request to swap team, etc...
-		OwningTeam = NewTeam;
-		MARK_PROPERTY_DIRTY_FROM_NAME(UPlayerStateTeamComponent, OwningTeam, this);
-		
-		OnRep_OnTeamOwnershipChanged(OldTeam);
-	}
-#endif
-}
-
-void UPlayerStateTeamComponent::OnRep_OnTeamOwnershipChanged(const TWeakObjectPtr<UTeamObject>& OldTeam)
-{
-	auto* Outer = OwningOuter.Get();
-	if (!ensureAlwaysMsgf(IsValid(Outer), TEXT("Invalid Outer!")))
-	{
-		return;
-	}
-
-	FStringView OldTeamName;
-	if (OldTeam.IsValid())
+	FStringView OldTeamName{TEXT("")};
+	if (IsValid(OldTeam))
 	{
 		OldTeamName = OldTeam->GetName();
 	}
@@ -174,58 +123,10 @@ void UPlayerStateTeamComponent::OnRep_OnTeamOwnershipChanged(const TWeakObjectPt
 	ContextArgs.Payload = NewTeam->GetTeamPayload();
 	ContextArgs.Target = Outer;
 	UAVVMNotificationSubsystem::Static_BroadcastChannel(this, ContextArgs);
+#endif
 }
 
-void UPlayerStateTeamComponent::TrySwitchTeam_Implementation(const FGameplayTag& NewTeamTag)
+const UTeamObject* UNonReplicatedPlayerStateTeamComponent::GetTeamObject() const
 {
-	const auto* Outer = Cast<APlayerState>(OwningOuter.Get());
-	if (!ensureAlwaysMsgf(IsValid(Outer), TEXT("Invalid Outer!")))
-	{
-		return;
-	}
-
-	const UTeamObject* Team = OwningTeam.Get();
-	if (!IsValid(Team))
-	{
-		return;
-	}
-
-	AVVM_LOGGER_LOG(LogTeamSample,
-	                Outer,
-	                Outer,
-	                TEXT("Player attempt changing team tag from %s, to %s."),
-	                *Team->GetTeamTag().ToString(),
-	                *NewTeamTag.ToString());
-
-	FSwitchTeamContext Context;
-	Context.OldTeamTag = Team->GetTeamTag();
-	Context.NewTeamTag = NewTeamTag;
-	Context.PlayerState = Outer;
-
-	auto* GameStateBase = UGameplayStatics::GetGameState(Outer);
-	IDoesTeamProviderSupportExecution::Execute_SwitchTeam(GameStateBase, Context);
-}
-
-void UPlayerStateTeamComponent::TryForfaiting_Implementation()
-{
-	const auto* Outer = Cast<APlayerState>(OwningOuter.Get());
-	if (!ensureAlwaysMsgf(IsValid(Outer), TEXT("Invalid Outer!")))
-	{
-		return;
-	}
-
-	const UTeamObject* Team = OwningTeam.Get();
-	if (!IsValid(Team))
-	{
-		return;
-	}
-
-	AVVM_LOGGER_LOG(LogTeamSample,
-	                Outer,
-	                Outer,
-	                TEXT("Player attempt forfeit on team %s."),
-	                *GetNameSafe(Team));
-
-	auto* GameStateBase = UGameplayStatics::GetGameState(Outer);
-	IDoesTeamProviderSupportExecution::Execute_Forfait(GameStateBase, Outer);
+	return OwningTeam.Get();
 }

@@ -28,11 +28,11 @@
 
 #include "AVVMOnlineInterface.generated.h"
 
-struct FAVVMHostConfigurationProxy;
+struct FAVVMHostConfiguration;
+struct FAVVMParty;
 struct FAVVMPlayerLoginContext;
-struct FAVVMPartyProxy;
 struct FAVVMPlayerChallenge;
-struct FAVVMPlayerProfileProxy;
+struct FAVVMPlayerProfile;
 struct FAVVMPlayerResource;
 struct FAVVMPlayerRequest;
 
@@ -148,7 +148,7 @@ public:
 		AVVM_EXECUTE_ONLINE_SCOPED_DEBUGLOG(Callback);
 	};
 
-	virtual void CommitModifiedPlayerProfile(const FAVVMPlayerProfileProxy& PlayerContext, FAVVMOnlineResquestDelegate Callback)
+	virtual void CommitModifiedPlayerProfile(const FAVVMPlayerProfile& PlayerContext, FAVVMOnlineResquestDelegate Callback)
 	{
 		AVVM_EXECUTE_ONLINE_SCOPED_DEBUGLOG(Callback);
 	}
@@ -158,7 +158,7 @@ public:
 		AVVM_EXECUTE_ONLINE_SCOPED_DEBUGLOG(Callback);
 	}
 
-	virtual void CommitModifiedHostConfiguration(const FAVVMHostConfigurationProxy& ConfigurationContext, FAVVMOnlineResquestDelegate Callback)
+	virtual void CommitModifiedHostConfiguration(const FAVVMHostConfiguration& ConfigurationContext, FAVVMOnlineResquestDelegate Callback)
 	{
 		AVVM_EXECUTE_ONLINE_SCOPED_DEBUGLOG(Callback);
 	}
@@ -193,12 +193,12 @@ class AVVMONLINE_API IAVVMOnlinePartyInterface
 	GENERATED_BODY()
 
 public:
-	virtual void JoinParty(const FAVVMPartyProxy& PartyContext, FAVVMOnlineResquestDelegate Callback)
+	virtual void JoinParty(const FAVVMParty& PartyContext, FAVVMOnlineResquestDelegate Callback)
 	{
 		AVVM_EXECUTE_ONLINE_SCOPED_DEBUGLOG(Callback);
 	}
 
-	virtual void ExitParty(const FAVVMPartyProxy& PartyContext, FAVVMOnlineResquestDelegate Callback)
+	virtual void ExitParty(const FAVVMParty& PartyContext, FAVVMOnlineResquestDelegate Callback)
 	{
 		AVVM_EXECUTE_ONLINE_SCOPED_DEBUGLOG(Callback);
 	}

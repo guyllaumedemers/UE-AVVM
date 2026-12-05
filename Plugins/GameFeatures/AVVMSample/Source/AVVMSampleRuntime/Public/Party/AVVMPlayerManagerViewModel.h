@@ -24,7 +24,7 @@
 #include "AVVMOnlineInterface.h"
 #include "AVVMViewModelFNameHelper.h"
 #include "MVVMViewModelBase.h"
-#include "Backend/AVVMOnlinePlayerProxy.h"
+#include "Backend/AVVMOnlinePlayer.h"
 
 #include "AVVMPlayerManagerViewModel.generated.h"
 
@@ -51,5 +51,5 @@ public:
 protected:
 	// @gdemers backend payload resolving into a collection of player connections.
 	UPROPERTY(Transient, BlueprintReadOnly, FieldNotify)
-	TArray<FAVVMPlayerConnectionProxy> PlayerConnections{};
+	TArray<FAVVMPlayerConnection> PlayerConnections{};
 };

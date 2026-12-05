@@ -30,7 +30,7 @@
 
 #include "TeamRule.generated.h"
 
-class UPlayerStateTeamComponent;
+class UNonReplicatedPlayerStateTeamComponent;
 class UTeamObject;
 
 /**

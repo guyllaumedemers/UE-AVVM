@@ -19,16 +19,36 @@
 //SOFTWARE.
 #include "AutomatedTestTeamActor.h"
 
-#include "TeamObject.h"
+#include "AVVMGameSession.h"
+#include "GameStateTeamComponent.h"
 #include "PlayerStateTeamComponent.h"
+#include "TeamObject.h"
+#include "TeamSampleAutomatedTestDeveloperSettings.h"
 
-AAutomatedTestPlayerStateTeamActor::AAutomatedTestPlayerStateTeamActor(const FObjectInitializer& ObjectInitializer)
+ATeamNetTestGameMode::ATeamNetTestGameMode(const FObjectInitializer& ObjectInitializer)
 	: Super(ObjectInitializer)
 {
-	TeamComponent = ObjectInitializer.CreateDefaultSubobject<UPlayerStateTeamComponent>(this, TEXT("TeamComponent"));
+	GameSessionClass = AAVVMGameSession::StaticClass();
+	GameStateClass = ATeamNetTestGameState::StaticClass();
+	PlayerStateClass = ATeamNetTestReplicatedPlayerState::StaticClass();
 }
 
-bool AAutomatedTestPlayerStateTeamActor::HasTeam() const
+ATeamNetTestGameState::ATeamNetTestGameState(const FObjectInitializer& ObjectInitializer)
+	: Super(ObjectInitializer)
+{
+	TeamComponent = Cast<UGameStateTeamComponent>(ObjectInitializer.CreateDefaultSubobject(this,
+	                                                                                       TEXT("TeamComponent"),
+	                                                                                       UGameStateTeamComponent::StaticClass(),
+	                                                                                       UTeamSampleAutomatedTestDeveloperSettings::GetGameStateComponentClass().LoadSynchronous()));
+}
+
+ATeamNetTestReplicatedPlayerState::ATeamNetTestReplicatedPlayerState(const FObjectInitializer& ObjectInitializer)
+	: Super(ObjectInitializer)
+{
+	TeamComponent = ObjectInitializer.CreateDefaultSubobject<UNonReplicatedPlayerStateTeamComponent>(this, TEXT("TeamComponent"));
+}
+
+bool ATeamNetTestReplicatedPlayerState::HasTeam() const
 {
 	return IsValid(TeamComponent) ? TeamComponent->OwningTeam.IsValid() : false;
 }
