@@ -84,10 +84,10 @@ public:
 	virtual void RegisterReplicationFragments(UE::Net::FFragmentRegistrationContext& Context,
 	                                          UE::Net::EFragmentRegistrationFlags RegistrationFlags) override;
 #endif // UE_WITH_IRIS
-	
+
 	UFUNCTION(BlueprintCallable)
 	void RegisterPlayerState(const APlayerState* NewPlayerState, const FString& NewPlayerUniqueNetId);
-	
+
 	UFUNCTION(BlueprintCallable)
 	void UnRegisterPlayerState(const APlayerState* OldPlayerState);
 
@@ -101,6 +101,11 @@ protected:
 	UFUNCTION()
 	void OnRep_OnTeamCompositionChanged(const TArray<FString>& OldPlayerUniqueNetIds);
 
+	// @gdemers Client GameState PlayerArray gets initialized AFTER our Team system first replicate. This out-of-order execution
+	// prevent retrieval of PlayerState using UniqueNetId String, and binding to valid UTeamObject. We need to handle
+	// reassignment manually on client using the exposed events for player array being added/removed from.
+	void ClearPendingPlayer(const FString& PlayerUniqueNetId);
+
 	UPROPERTY(Transient, BlueprintReadOnly, ReplicatedUsing="OnRep_OnTeamCompositionChanged")
 	TArray<FString> PlayerUniqueNetIds{};
 
@@ -110,6 +115,7 @@ protected:
 	UPROPERTY(Transient, BlueprintReadOnly, Replicated)
 	int32 PartyUniqueId{INDEX_NONE};
 
+	TSet<FString> PendingPlayerUniqueNetIds{};
 	friend class UTeamUtils;
 };
 
@@ -143,4 +149,10 @@ public:
 
 	static UTeamObject* FindTeam(const TArray<UTeamObject*>& NewTeams,
 	                             const APlayerState* NewPlayerState);
+
+	static const UTeamObject* FindPendingPlayerTeam(const TArray<UTeamObject*>& NewTeams,
+	                                                const APlayerState* NewPlayerState);
+
+	static void ClearPendingPlayerTeam(const APlayerState* NewPlayerState,
+	                                   const UTeamObject* Team);
 };

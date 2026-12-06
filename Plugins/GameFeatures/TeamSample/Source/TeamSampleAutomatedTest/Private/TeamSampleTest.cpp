@@ -17,12 +17,12 @@
 //LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 //OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 //SOFTWARE.
-#include "AVVMWorldSetting.h"
-#include "GameStateTeamComponent.h"
 #include "Misc/AutomationTest.h"
 
-#include "GameFramework/GameStateBase.h"
-#include "GameFramework/PlayerState.h"
+#include "AutomatedTestTeamActor.h"
+#include "AVVMWorldSetting.h"
+#include "GameStateTeamComponent.h"
+#include "TeamObject.h"
 #include "Tags/TeamTags.h"
 #include "Tests/AutomationCommon.h"
 #include "Tests/NetTestHelpers.h"
@@ -113,6 +113,33 @@ bool TeamSampleTest::RunTest(const FString& Parameters)
 	                                                        120);
 
 	UTEST_TRUE(TEXT("Clients should each be assigned a team"), bAreTeamConfigured);
+
+	const auto CheckClientTeam = [&](const int32 ClientIndex)
+	{
+		auto* ServerPC = UGameplayStatics::GetPlayerController(ServerWorld, ClientIndex);
+		auto* ServerPlayerState = ServerPC->GetPlayerState<ATeamNetTestReplicatedPlayerState>();
+		UTEST_NOT_NULL(TEXT("Server reference the correct player state class"), ServerPlayerState);
+
+		const bool bDoesServerReferenceATeam = TestWorlds.TickAllUntil([&]() { return ServerPlayerState->HasTeam(); },
+		                                                               TestWorlds.GetTickDeltaSeconds(),
+		                                                               120);
+
+		UTEST_TRUE(TEXT("Failed to find a valid team reference on Server"), bDoesServerReferenceATeam);
+
+		const int32 ClientId{TestWorlds.FindClientIdFromWorld(TestWorlds.Clients[ClientIndex].GetWorld())};
+		const auto* ClientPlayerState = TestWorlds.FindReplicatedObjectOnClient<ATeamNetTestReplicatedPlayerState>(ServerPlayerState, ClientId);
+		UTEST_NOT_NULL(TEXT("Client has a valid player state reference."), ClientPlayerState);
+
+		const bool bDoesClientReferenceATeam = TestWorlds.TickAllUntil([&]() { return ClientPlayerState->HasTeam(); },
+		                                                               TestWorlds.GetTickDeltaSeconds(),
+		                                                               240);
+
+		UTEST_TRUE(TEXT("Failed to find a valid team reference on client"), bDoesClientReferenceATeam);
+		return true;
+	};
+
+	UTEST_TRUE(TEXT("Failed to find team on Client 0"), CheckClientTeam(0));
+	UTEST_TRUE(TEXT("Failed to find team on Client 1"), CheckClientTeam(1));
 
 	return true;
 }

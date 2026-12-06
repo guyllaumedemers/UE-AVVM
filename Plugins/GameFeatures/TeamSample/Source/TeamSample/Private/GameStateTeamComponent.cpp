@@ -27,7 +27,7 @@
 #include "AVVMPlayerState.h"
 #include "AVVMWorldSetting.h"
 #include "DoesTeamProviderSupportExecution.h"
-#include "PlayerStateTeamComponent.h"
+#include "NonReplicatedPlayerStateTeamComponent.h"
 #include "TeamObject.h"
 #include "TeamRule.h"
 #include "TeamSampleModule.h"
@@ -81,14 +81,8 @@ void UGameStateTeamComponent::BeginPlay()
 
 	OwningOuter = Outer;
 
-#if WITH_SERVER_CODE
-	if (!Outer->HasAuthority())
-	{
-		return;
-	}
-
-	GetTeamRuleOnAuthority();
-
+	// @gdemers we need to bind to this event on both server-client due to racing conditions
+	// between Server-Client GameState::PlayerArray getting init after UTeamObject request player UniqueNetId.
 	FAVVMOnChannelNotifiedSingleCastDelegate Callback;
 	Callback.BindDynamic(this, &UGameStateTeamComponent::OnPlayerStateAddedOrRemoved);
 
@@ -96,6 +90,14 @@ void UGameStateTeamComponent::BeginPlay()
 	ContextArgs.ChannelTag = TAG_AVVMGAMEPLAY_GAMESTATE_ONPLAYERSTATE_ADDED_OR_REMOVED;
 	ContextArgs.Callback = Callback;
 	UAVVMNotificationSubsystem::Static_RegisterObserver(this, ContextArgs);
+
+#if WITH_SERVER_CODE
+	if (!Outer->HasAuthority())
+	{
+		return;
+	}
+
+	GetTeamRuleOnAuthority();
 
 	auto* GameMode = Cast<AAVVMGameMode>(Outer->AuthorityGameMode);
 	if (IsValid(GameMode))
@@ -194,14 +196,41 @@ void UGameStateTeamComponent::OnPlayerStateAddedOrRemoved(const TInstancedStruct
 		return;
 	}
 
-	const bool bWasAddedOrRemoved = Payload->bWasAddedOrRemoved;
-	if (bWasAddedOrRemoved)
+	auto* NewPlayerState = const_cast<AAVVMPlayerState*>(Cast<AAVVMPlayerState>(Payload->PlayerState.Get()));
+	if (!ensureAlwaysMsgf(IsValid(NewPlayerState),
+	                      TEXT("Failed to access PlayerState.")))
 	{
-		OnPlayerStateAdded(Payload->PlayerState.Get());
+		return;
+	}
+
+	const auto UniqueNetIdRef = NewPlayerState->GetUniqueId();
+	if (!UniqueNetIdRef.IsValid() && !NewPlayerState->GetOnSetPlayerUniqueNetIdDelegate().IsBoundToObject(this))
+	{
+		NewPlayerState->GetOnSetPlayerUniqueNetIdDelegate().AddUObject(this, &UGameStateTeamComponent::OnPlayerUniqueNetIdReady);
+		return;
+	}
+
+	if (GetOwnerRole() == ROLE_Authority)
+	{
+		const bool bWasAddedOrRemoved = Payload->bWasAddedOrRemoved;
+		if (bWasAddedOrRemoved)
+		{
+			OnPlayerStateAdded(NewPlayerState);
+		}
+		else
+		{
+			OnPlayerStateRemoved(NewPlayerState);
+		}
 	}
 	else
 	{
-		OnPlayerStateRemoved(Payload->PlayerState.Get());
+		// @gdemers address the out-of-order execution issue for UTeamObject Player assignment,
+		// and GameState::PlayerArray on client.
+		const UTeamObject* Team = UTeamUtils::UTeamUtils::FindPendingPlayerTeam(Teams, NewPlayerState);
+		if (IsValid(Team))
+		{
+			UNonReplicatedPlayerStateTeamComponent::Static_SetTeam(NewPlayerState, Team);
+		}
 	}
 }
 
@@ -248,6 +277,12 @@ void UGameStateTeamComponent::OnPlayerStateRemoved(const APlayerState* NewPlayer
 	{
 		Team->UnRegisterPlayerState(NewPlayerState);
 	}
+}
+
+void UGameStateTeamComponent::OnPlayerUniqueNetIdReady(const FUniqueNetIdRepl& UniqueNetIdRepl)
+{
+	const APlayerState* PlayerState = UGameplayStatics::GetPlayerStateFromUniqueNetId(this, UniqueNetIdRepl);
+	OnPlayerStateAddedOrRemoved(FAVVMNotificationPayload::Make<FAVVMPlayerStatePayload>(PlayerState, true));
 }
 
 void UGameStateTeamComponent::OnPlayerStatePostLogin(const FUniqueNetId& NewPlayerId,

@@ -17,9 +17,10 @@
 //LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 //OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 //SOFTWARE.
-#include "PlayerStateTeamComponent.h"
+#include "NonReplicatedPlayerStateTeamComponent.h"
 
 #include "AVVMLogger.h"
+#include "AVVMOnlineUtils.h"
 #include "TeamObject.h"
 #include "TeamSampleModule.h"
 #include "GameFramework/GameStateBase.h"
@@ -76,6 +77,16 @@ void UNonReplicatedPlayerStateTeamComponent::EndPlay(const EEndPlayReason::Type 
 	                *GetNameSafe(UNonReplicatedPlayerStateTeamComponent::StaticClass()));
 }
 
+void UNonReplicatedPlayerStateTeamComponent::Static_SetTeam(const APlayerState* NewPlayerState,
+                                                            const UTeamObject* NewTeam)
+{
+	auto* PlayerStateTeamComponent = UNonReplicatedPlayerStateTeamComponent::GetActorComponent(NewPlayerState);
+	if (IsValid(PlayerStateTeamComponent))
+	{
+		PlayerStateTeamComponent->SetTeam(NewTeam);
+	}
+}
+
 const UTeamObject* UNonReplicatedPlayerStateTeamComponent::Static_GetTeamObject(const APlayerState* NewPlayerState)
 {
 	const auto* PlayerStateTeamComponent = UNonReplicatedPlayerStateTeamComponent::GetActorComponent(NewPlayerState);
@@ -89,39 +100,37 @@ UNonReplicatedPlayerStateTeamComponent* UNonReplicatedPlayerStateTeamComponent::
 
 void UNonReplicatedPlayerStateTeamComponent::SetTeam(const UTeamObject* NewTeam)
 {
+	if (OwningTeam == NewTeam)
+	{
+		return;
+	}
+
+	// @gdemers simulated on both end!
 	const UTeamObject* OldTeam = OwningTeam.Get();
 	OwningTeam = NewTeam;
 
-#if !WITH_SERVER_CODE
-	auto* Outer = OwningOuter.Get();
-	if (!ensureAlwaysMsgf(IsValid(Outer), TEXT("Invalid Outer!")))
-	{
-		return;
-	}
-
-	FStringView OldTeamName{TEXT("")};
-	if (IsValid(OldTeam))
-	{
-		OldTeamName = OldTeam->GetName();
-	}
-
-	const UTeamObject* NewTeam = OwningTeam.Get();
-	if (!IsValid(NewTeam))
-	{
-		return;
-	}
-
+	// @gdemers race conditions between BeginPlay, team assignment during automated testing
+	const auto* NewOuter = OwningOuter.IsValid() ? OwningOuter.Get() : GetTypedOuter<AActor>();
 	AVVM_LOGGER_LOG(LogTeamSample,
-	                Outer,
-	                Outer,
-	                TEXT("Player changed Team from %s, to %s."),
-	                OldTeamName.GetData(),
+	                NewOuter,
+	                NewOuter,
+	                TEXT("Player %s changed Team from %s, to %s."),
+	                *UAVVMOnlineUtils::GetUniqueNetId(Cast<APlayerState>(NewOuter)),
+	                *GetNameSafe(OldTeam),
 	                *GetNameSafe(NewTeam));
+
+#if !WITH_SERVER_CODE || WITH_EDITOR
+	if (!ensureAlwaysMsgf(IsValid(NewOuter), TEXT("Invalid Outer!")) || NewOuter->HasAuthority())
+	{
+		return;
+	}
+
+	UTeamUtils::ClearPendingPlayerTeam(Cast<APlayerState>(OwningOuter), NewTeam);
 
 	FAVVMNotificationContextArgs ContextArgs;
 	ContextArgs.ChannelTag = TAG_TEAM_OWNERSHIP_CHANGED_NOTIFICATION;
-	ContextArgs.Payload = NewTeam->GetTeamPayload();
-	ContextArgs.Target = Outer;
+	ContextArgs.Payload = IsValid(NewTeam) ? NewTeam->GetTeamPayload() : FAVVMNotificationPayload::Empty;
+	ContextArgs.Target = NewOuter;
 	UAVVMNotificationSubsystem::Static_BroadcastChannel(this, ContextArgs);
 #endif
 }

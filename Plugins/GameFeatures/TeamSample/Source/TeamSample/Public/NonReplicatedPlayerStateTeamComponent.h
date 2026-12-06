@@ -29,7 +29,7 @@
 #include "Misc/AutomationTest.h"
 #endif
 
-#include "PlayerStateTeamComponent.generated.h"
+#include "NonReplicatedPlayerStateTeamComponent.generated.h"
 
 class APlayerState;
 class UTeamObject;
@@ -54,6 +54,10 @@ public:
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
 	UFUNCTION(BlueprintCallable)
+	static void Static_SetTeam(const APlayerState* NewPlayerState,
+	                           const UTeamObject* NewTeam);
+
+	UFUNCTION(BlueprintCallable)
 	static const UTeamObject* Static_GetTeamObject(const APlayerState* NewPlayerState);
 
 protected:
@@ -66,8 +70,6 @@ protected:
 
 	UPROPERTY(Transient, BlueprintReadOnly)
 	TWeakObjectPtr<const AActor> OwningOuter = nullptr;
-
-	friend class UTeamObject;
 
 #if WITH_AUTOMATION_TESTS
 	friend class ATeamNetTestReplicatedPlayerState;

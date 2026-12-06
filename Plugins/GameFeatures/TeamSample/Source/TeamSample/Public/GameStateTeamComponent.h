@@ -81,6 +81,9 @@ protected:
 	UFUNCTION()
 	void OnPlayerStateRemoved(const APlayerState* NewPlayerState);
 
+	UFUNCTION(CallInEditor)
+	void OnPlayerUniqueNetIdReady(const FUniqueNetIdRepl& UniqueNetIdRepl);
+
 	void OnPlayerStatePostLogin(const FUniqueNetId& NewPlayerId, const APlayerState* NewPlayerState);
 	void OnPlayerStateLogout(const FUniqueNetId& NewPlayerId, const APlayerState* NewPlayerState);
 

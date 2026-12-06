@@ -25,7 +25,7 @@
 #include "AVVMOnlineUtils.h"
 #include "AVVMOnlinePlayerStringParser.h"
 #include "OnlineSubsystemTypes.h"
-#include "PlayerStateTeamComponent.h"
+#include "NonReplicatedPlayerStateTeamComponent.h"
 #include "TeamRule.h"
 #include "TeamSampleModule.h"
 #include "Backend/AVVMOnlinePlayer.h"
@@ -93,11 +93,7 @@ void UTeamObject::RegisterPlayerState(const APlayerState* NewPlayerState, const 
 		                *GetName());
 	}
 
-	auto* TeamComponent = UNonReplicatedPlayerStateTeamComponent::GetActorComponent(NewPlayerState);
-	if (IsValid(TeamComponent))
-	{
-		TeamComponent->SetTeam(this);
-	}
+	UNonReplicatedPlayerStateTeamComponent::Static_SetTeam(NewPlayerState, this);
 }
 
 void UTeamObject::UnRegisterPlayerState(const APlayerState* OldPlayerState)
@@ -118,11 +114,7 @@ void UTeamObject::UnRegisterPlayerState(const APlayerState* OldPlayerState)
 		                *GetName());
 	}
 
-	auto* TeamComponent = UNonReplicatedPlayerStateTeamComponent::GetActorComponent(OldPlayerState);
-	if (IsValid(TeamComponent))
-	{
-		TeamComponent->SetTeam(nullptr);
-	}
+	UNonReplicatedPlayerStateTeamComponent::Static_SetTeam(OldPlayerState, nullptr);
 }
 
 void UTeamObject::OnRep_OnTeamCompositionChanged(const TArray<FString>& OldPlayerUniqueNetIds)
@@ -130,8 +122,6 @@ void UTeamObject::OnRep_OnTeamCompositionChanged(const TArray<FString>& OldPlaye
 	const TSet<FString> QuickAccess{OldPlayerUniqueNetIds};
 	for (const auto& PlayerUniqueNetId : PlayerUniqueNetIds)
 	{
-		// TODO @gdemers theres a racing condition here to be resolved between client-gamestate, and its simulated array
-		// being empty when first receiving this UTeamObject. Prevents fetching player state.
 		const APlayerState* NewPlayer = UGameplayStatics::GetPlayerStateFromUniqueNetId(this, (FUniqueNetIdRef)FUniqueNetIdString::Create(PlayerUniqueNetId, TEXT("")));
 		if (!IsValid(NewPlayer))
 		{
@@ -141,17 +131,12 @@ void UTeamObject::OnRep_OnTeamCompositionChanged(const TArray<FString>& OldPlaye
 			                TEXT("Failed to retrieved APlayerState during Team Object Replication %s."),
 			                *PlayerUniqueNetId);
 
-			continue;
+			PendingPlayerUniqueNetIds.Add(PlayerUniqueNetId);
 		}
-		
-		auto* TeamComponent = UNonReplicatedPlayerStateTeamComponent::GetActorComponent(NewPlayer);
-		if (!ensureAlwaysMsgf(IsValid(TeamComponent), TEXT("Failed to retrieve valid Component on Player.")))
+		else
 		{
-			continue;
+			UNonReplicatedPlayerStateTeamComponent::Static_SetTeam(NewPlayer, QuickAccess.Contains(PlayerUniqueNetId) ? this : nullptr);
 		}
-
-		const UTeamObject* NewTeam = QuickAccess.Contains(PlayerUniqueNetId) ? this : nullptr;
-		TeamComponent->SetTeam(NewTeam);
 	}
 
 	FAVVMNotificationContextArgs ContextArgs;
@@ -159,6 +144,14 @@ void UTeamObject::OnRep_OnTeamCompositionChanged(const TArray<FString>& OldPlaye
 	ContextArgs.Payload = GetTeamPayload();
 	ContextArgs.Target = nullptr;
 	UAVVMNotificationSubsystem::Static_BroadcastChannel(this, ContextArgs);
+}
+
+void UTeamObject::ClearPendingPlayer(const FString& PlayerUniqueNetId)
+{
+	if (PendingPlayerUniqueNetIds.Contains(PlayerUniqueNetId))
+	{
+		PendingPlayerUniqueNetIds.Remove(PlayerUniqueNetId);
+	}
 }
 
 void UTeamUtils::CreateOrAppendTeams(UObject* Outer,
@@ -278,4 +271,26 @@ UTeamObject* UTeamUtils::FindTeam(const TArray<UTeamObject*>& NewTeams,
 	});
 
 	return (SearchResult != nullptr) ? *SearchResult : nullptr;
+}
+
+const UTeamObject* UTeamUtils::FindPendingPlayerTeam(const TArray<UTeamObject*>& NewTeams,
+                                                     const APlayerState* NewPlayerState)
+{
+	const UTeamObject* const* SearchResult = NewTeams.FindByPredicate([SearchNetId = UAVVMOnlineUtils::GetUniqueNetId(NewPlayerState)](const UTeamObject* NewTeam)
+	{
+		return IsValid(NewTeam) && (NewTeam->PendingPlayerUniqueNetIds.Contains(SearchNetId));
+	});
+
+	return (SearchResult != nullptr) ? *SearchResult : nullptr;
+}
+
+void UTeamUtils::ClearPendingPlayerTeam(const APlayerState* NewPlayerState,
+                                        const UTeamObject* Team)
+{
+	const FString PlayerUniqueId = UAVVMOnlineUtils::GetUniqueNetId(NewPlayerState);
+	auto* NewTeam = const_cast<UTeamObject*>(Team);
+	if (IsValid(NewTeam) && NewTeam->PendingPlayerUniqueNetIds.Contains(PlayerUniqueId))
+	{
+		NewTeam->PendingPlayerUniqueNetIds.Remove(PlayerUniqueId);
+	}
 }

@@ -21,7 +21,7 @@
 
 #include "AVVMGameSession.h"
 #include "GameStateTeamComponent.h"
-#include "PlayerStateTeamComponent.h"
+#include "NonReplicatedPlayerStateTeamComponent.h"
 #include "TeamObject.h"
 #include "TeamSampleAutomatedTestDeveloperSettings.h"
 
