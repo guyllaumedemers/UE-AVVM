@@ -45,7 +45,7 @@ void UNonReplicatedPlayerStateTeamComponent::BeginPlay()
 {
 	Super::BeginPlay();
 
-	auto* Outer = GetTypedOuter<AActor>();
+	auto* Outer = GetTypedOuter<APlayerState>();
 	if (!ensureAlwaysMsgf(IsValid(Outer), TEXT("Invalid Outer!")))
 	{
 		return;
@@ -58,6 +58,14 @@ void UNonReplicatedPlayerStateTeamComponent::BeginPlay()
 	                *GetNameSafe(UNonReplicatedPlayerStateTeamComponent::StaticClass()));
 
 	OwningOuter = Outer;
+
+#if !WITH_SERVER_CODE || WITH_EDITOR
+	if (!IsNetMode(NM_DedicatedServer))
+	{
+		Outer->OnPawnSet.AddUniqueDynamic(this, &UNonReplicatedPlayerStateTeamComponent::OnPawnSet);
+		OnPawnSet(Outer, Outer->GetPawn(), nullptr);
+	}
+#endif
 }
 
 void UNonReplicatedPlayerStateTeamComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
@@ -110,7 +118,7 @@ void UNonReplicatedPlayerStateTeamComponent::SetTeam(const UTeamObject* NewTeam)
 	OwningTeam = NewTeam;
 
 	// @gdemers race conditions between BeginPlay, team assignment during automated testing
-	const auto* NewOuter = OwningOuter.IsValid() ? OwningOuter.Get() : GetTypedOuter<AActor>();
+	const auto* NewOuter = OwningOuter.IsValid() ? OwningOuter.Get() : GetTypedOuter<APlayerState>();
 	AVVM_LOGGER_LOG(LogTeamSample,
 	                NewOuter,
 	                NewOuter,
@@ -119,26 +127,36 @@ void UNonReplicatedPlayerStateTeamComponent::SetTeam(const UTeamObject* NewTeam)
 	                *GetNameSafe(OldTeam),
 	                *GetNameSafe(NewTeam));
 
+	if (!IsNetMode(NM_DedicatedServer))
+	{
+		UE_AVVM_NOTIFY(this,
+		               TAG_TEAM_OWNERSHIP_CHANGED_NOTIFICATION,
+		               NewOuter,
+		               IsValid(NewTeam) ? NewTeam->GetTeamPayload() : FAVVMNotificationPayload::Empty);
+
+		// @gdemers set team specific visuals (example : material color, etc...)
+		BP_SetTeamVisual(IsValid(NewTeam) ? NewTeam->GetTeamTag() : FGameplayTag::EmptyTag);
+	}
+
 #if !WITH_SERVER_CODE || WITH_EDITOR
 	if (!ensureAlwaysMsgf(IsValid(NewOuter), TEXT("Invalid Outer!")) || NewOuter->HasAuthority())
 	{
 		return;
 	}
-	
-	// @gdemers Client GameState PlayerArray gets initialized AFTER our Team system first replicate. This out-of-order execution
-	// prevent retrieval of PlayerState using UniqueNetId String, and binding to valid UTeamObject. We need to handle
-	// reassignment manually on client using the exposed events for player array being added/removed from.
-	UTeamUtils::ClearPendingPlayerTeam(Cast<APlayerState>(OwningOuter), NewTeam);
 
-	FAVVMNotificationContextArgs ContextArgs;
-	ContextArgs.ChannelTag = TAG_TEAM_OWNERSHIP_CHANGED_NOTIFICATION;
-	ContextArgs.Payload = IsValid(NewTeam) ? NewTeam->GetTeamPayload() : FAVVMNotificationPayload::Empty;
-	ContextArgs.Target = NewOuter;
-	UAVVMNotificationSubsystem::Static_BroadcastChannel(this, ContextArgs);
+	// @gdemers Remove self from pending collection as we just resolved our team on client.
+	UTeamUtils::ClearPendingPlayerTeam(Cast<APlayerState>(OwningOuter), NewTeam);
 #endif
 }
 
 const UTeamObject* UNonReplicatedPlayerStateTeamComponent::GetTeamObject() const
 {
 	return OwningTeam.Get();
+}
+
+void UNonReplicatedPlayerStateTeamComponent::OnPawnSet(APlayerState* Player,
+                                                       APawn* NewPawn,
+                                                       APawn* OldPawn)
+{
+	BP_SetTeamVisual(OwningTeam.IsValid() ? OwningTeam->GetTeamTag() : FGameplayTag::EmptyTag);
 }

@@ -488,30 +488,18 @@ void UGameStateTeamComponent::OnRep_OnTeamChanged(const TArray<UTeamObject*>& Ol
 {
 	for (const UTeamObject* OldTeam : OldTeams)
 	{
-		if (!IsValid(OldTeam))
-		{
-			continue;
-		}
-
-		FAVVMNotificationContextArgs ContextArgs;
-		ContextArgs.ChannelTag = TAG_TEAM_DESTROYED_NOTIFICATION;
-		ContextArgs.Payload = OldTeam->GetTeamPayload();
-		ContextArgs.Target = OwningOuter.Get();
-		UAVVMNotificationSubsystem::Static_BroadcastChannel(this, ContextArgs);
+		UE_AVVM_NOTIFY(this,
+		               TAG_TEAM_DESTROYED_NOTIFICATION,
+		               OwningOuter.Get(),
+		               IsValid(OldTeam) ? OldTeam->GetTeamPayload() : FAVVMNotificationPayload::Empty);
 	}
 
 	for (const UTeamObject* NewTeam : Teams)
 	{
-		if (!IsValid(NewTeam))
-		{
-			continue;
-		}
-
-		FAVVMNotificationContextArgs ContextArgs;
-		ContextArgs.ChannelTag = TAG_TEAM_CREATED_NOTIFICATION;
-		ContextArgs.Payload = NewTeam->GetTeamPayload();
-		ContextArgs.Target = OwningOuter.Get();
-		UAVVMNotificationSubsystem::Static_BroadcastChannel(this, ContextArgs);
+		UE_AVVM_NOTIFY(this,
+		               TAG_TEAM_CREATED_NOTIFICATION,
+		               OwningOuter.Get(),
+		               IsValid(NewTeam) ? NewTeam->GetTeamPayload() : FAVVMNotificationPayload::Empty);
 	}
 }
 

@@ -31,6 +31,7 @@
 
 #include "NonReplicatedPlayerStateTeamComponent.generated.h"
 
+class APawn;
 class APlayerState;
 class UTeamObject;
 
@@ -65,11 +66,19 @@ protected:
 	void SetTeam(const UTeamObject* NewTeam);
 	const UTeamObject* GetTeamObject() const;
 
+	UFUNCTION()
+	void OnPawnSet(APlayerState* Player,
+	               APawn* NewPawn,
+	               APawn* OldPawn);
+
+	UFUNCTION(BlueprintImplementableEvent)
+	void BP_SetTeamVisual(const FGameplayTag& TeamTag);
+
 	UPROPERTY(Transient, BlueprintReadOnly)
 	TWeakObjectPtr<const UTeamObject> OwningTeam = nullptr;
 
 	UPROPERTY(Transient, BlueprintReadOnly)
-	TWeakObjectPtr<const AActor> OwningOuter = nullptr;
+	TWeakObjectPtr<const APlayerState> OwningOuter = nullptr;
 
 #if WITH_AUTOMATION_TESTS
 	friend class ATeamNetTestReplicatedPlayerState;
