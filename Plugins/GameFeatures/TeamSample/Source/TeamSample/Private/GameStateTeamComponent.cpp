@@ -131,6 +131,10 @@ void UGameStateTeamComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	                TEXT("Removing %s."),
 	                *GetNameSafe(UGameStateTeamComponent::StaticClass()));
 
+	FAVVMObserverContextArgs ContextArgs;
+	ContextArgs.ChannelTag = TAG_AVVMGAMEPLAY_GAMESTATE_ONPLAYERSTATE_ADDED_OR_REMOVED;
+	UAVVMNotificationSubsystem::Static_UnregisterObserver(this, ContextArgs);
+
 #if WITH_SERVER_CODE
 	if (!Outer->HasAuthority())
 	{
@@ -142,10 +146,6 @@ void UGameStateTeamComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
 		RemoveReplicatedSubObject(Iterator->Get());
 		Iterator.RemoveCurrentSwap();
 	}
-
-	FAVVMObserverContextArgs ContextArgs;
-	ContextArgs.ChannelTag = TAG_AVVMGAMEPLAY_GAMESTATE_ONPLAYERSTATE_ADDED_OR_REMOVED;
-	UAVVMNotificationSubsystem::Static_UnregisterObserver(this, ContextArgs);
 
 	auto* GameMode = Cast<AAVVMGameMode>(Outer->AuthorityGameMode);
 	if (IsValid(GameMode))
@@ -466,10 +466,6 @@ void UGameStateTeamComponent::OnTeamReceived(const bool bWasSuccess,
 	}
 
 	MARK_PROPERTY_DIRTY_FROM_NAME(UGameStateTeamComponent, Teams, this);
-	for (auto Iterator = Teams.CreateIterator(); Iterator; ++Iterator)
-	{
-		RemoveReplicatedSubObject(Iterator->Get());
-	}
 
 	TArray<UTeamObject*> OutTeam = MoveTemp(Teams);
 	TArray<TWeakObjectPtr<const APlayerState>> OldUnassignedPlayers = MoveTemp(PendingPlayerStates);
@@ -479,7 +475,11 @@ void UGameStateTeamComponent::OnTeamReceived(const bool bWasSuccess,
 	Teams.Reset(OutTeam.Num());
 	for (UTeamObject* NewTeam : OutTeam)
 	{
-		AddReplicatedSubObject(NewTeam);
+		if (!IsReplicatedSubObjectRegistered(NewTeam))
+		{
+			AddReplicatedSubObject(NewTeam);
+		}
+
 		Teams.Add(NewTeam);
 	}
 }

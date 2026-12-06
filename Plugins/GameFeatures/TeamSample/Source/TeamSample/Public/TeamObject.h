@@ -101,11 +101,6 @@ protected:
 	UFUNCTION()
 	void OnRep_OnTeamCompositionChanged(const TArray<FString>& OldPlayerUniqueNetIds);
 
-	// @gdemers Client GameState PlayerArray gets initialized AFTER our Team system first replicate. This out-of-order execution
-	// prevent retrieval of PlayerState using UniqueNetId String, and binding to valid UTeamObject. We need to handle
-	// reassignment manually on client using the exposed events for player array being added/removed from.
-	void ClearPendingPlayer(const FString& PlayerUniqueNetId);
-
 	UPROPERTY(Transient, BlueprintReadOnly, ReplicatedUsing="OnRep_OnTeamCompositionChanged")
 	TArray<FString> PlayerUniqueNetIds{};
 

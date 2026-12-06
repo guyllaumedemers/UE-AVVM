@@ -22,6 +22,7 @@
 #include "AutomatedTestTeamActor.h"
 #include "AVVMWorldSetting.h"
 #include "GameStateTeamComponent.h"
+#include "NonReplicatedPlayerStateTeamComponent.h"
 #include "TeamObject.h"
 #include "Tags/TeamTags.h"
 #include "Tests/AutomationCommon.h"
@@ -120,7 +121,10 @@ bool TeamSampleTest::RunTest(const FString& Parameters)
 		auto* ServerPlayerState = ServerPC->GetPlayerState<ATeamNetTestReplicatedPlayerState>();
 		UTEST_NOT_NULL(TEXT("Server reference the correct player state class"), ServerPlayerState);
 
-		const bool bDoesServerReferenceATeam = TestWorlds.TickAllUntil([&]() { return ServerPlayerState->HasTeam(); },
+		const auto* ServerNonReplicatedTeamComponent = ServerPlayerState->GetComponentByClass<UNonReplicatedPlayerStateTeamComponent>();
+		UTEST_NOT_NULL(TEXT("Server has a valid player state team component reference."), ServerNonReplicatedTeamComponent);
+
+		const bool bDoesServerReferenceATeam = TestWorlds.TickAllUntil([&]() { return IsValid(UNonReplicatedPlayerStateTeamComponent::Static_GetTeamObject(ServerPlayerState)); },
 		                                                               TestWorlds.GetTickDeltaSeconds(),
 		                                                               120);
 
@@ -130,9 +134,12 @@ bool TeamSampleTest::RunTest(const FString& Parameters)
 		const auto* ClientPlayerState = TestWorlds.FindReplicatedObjectOnClient<ATeamNetTestReplicatedPlayerState>(ServerPlayerState, ClientId);
 		UTEST_NOT_NULL(TEXT("Client has a valid player state reference."), ClientPlayerState);
 
-		const bool bDoesClientReferenceATeam = TestWorlds.TickAllUntil([&]() { return ClientPlayerState->HasTeam(); },
+		const auto* ClientNonReplicatedTeamComponent = ClientPlayerState->GetComponentByClass<UNonReplicatedPlayerStateTeamComponent>();
+		UTEST_NOT_NULL(TEXT("Client has a valid player state team component reference."), ClientNonReplicatedTeamComponent);
+
+		const bool bDoesClientReferenceATeam = TestWorlds.TickAllUntil([&]() { return IsValid(UNonReplicatedPlayerStateTeamComponent::Static_GetTeamObject(ClientPlayerState)); },
 		                                                               TestWorlds.GetTickDeltaSeconds(),
-		                                                               240);
+		                                                               120);
 
 		UTEST_TRUE(TEXT("Failed to find a valid team reference on client"), bDoesClientReferenceATeam);
 		return true;

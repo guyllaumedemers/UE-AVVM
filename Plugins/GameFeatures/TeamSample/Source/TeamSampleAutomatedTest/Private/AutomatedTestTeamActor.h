@@ -74,7 +74,6 @@ class TEAMSAMPLEAUTOMATEDTEST_API ATeamNetTestReplicatedPlayerState : public AAV
 
 public:
 	ATeamNetTestReplicatedPlayerState(const FObjectInitializer& ObjectInitializer);
-	bool HasTeam() const;
 
 protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly)

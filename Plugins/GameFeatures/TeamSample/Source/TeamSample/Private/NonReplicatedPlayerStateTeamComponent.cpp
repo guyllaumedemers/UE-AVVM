@@ -124,7 +124,10 @@ void UNonReplicatedPlayerStateTeamComponent::SetTeam(const UTeamObject* NewTeam)
 	{
 		return;
 	}
-
+	
+	// @gdemers Client GameState PlayerArray gets initialized AFTER our Team system first replicate. This out-of-order execution
+	// prevent retrieval of PlayerState using UniqueNetId String, and binding to valid UTeamObject. We need to handle
+	// reassignment manually on client using the exposed events for player array being added/removed from.
 	UTeamUtils::ClearPendingPlayerTeam(Cast<APlayerState>(OwningOuter), NewTeam);
 
 	FAVVMNotificationContextArgs ContextArgs;

@@ -45,7 +45,7 @@ FTeamPayload::FTeamPayload(const TArray<FString>& NewPlayerUniqueNetIds,
 void UTeamObject::GetLifetimeReplicatedProps(TArray<class FLifetimeProperty>& OutLifetimeProps) const
 {
 	UObject::GetLifetimeReplicatedProps(OutLifetimeProps);
-	
+
 	FDoRepLifetimeParams Params;
 	Params.bIsPushBased = true;
 
@@ -146,14 +146,6 @@ void UTeamObject::OnRep_OnTeamCompositionChanged(const TArray<FString>& OldPlaye
 	UAVVMNotificationSubsystem::Static_BroadcastChannel(this, ContextArgs);
 }
 
-void UTeamObject::ClearPendingPlayer(const FString& PlayerUniqueNetId)
-{
-	if (PendingPlayerUniqueNetIds.Contains(PlayerUniqueNetId))
-	{
-		PendingPlayerUniqueNetIds.Remove(PlayerUniqueNetId);
-	}
-}
-
 void UTeamUtils::CreateOrAppendTeams(UObject* Outer,
                                      const TArray<FAVVMParty>& NewParties,
                                      const UTeamRule* Rule,
@@ -167,7 +159,7 @@ void UTeamUtils::CreateOrAppendTeams(UObject* Outer,
 
 	TArray<FGameplayTag> DuplicatedTags = Rule->GetTags();
 	bool bHasInitialized = true;
-	
+
 	if (OutTeams.IsEmpty())
 	{
 		OutTeams.Reset(NewParties.Num());
@@ -191,7 +183,7 @@ void UTeamUtils::CreateOrAppendTeams(UObject* Outer,
 				MARK_PROPERTY_DIRTY_FROM_NAME(UTeamObject, TeamTag, NewTeam);
 				NewTeam->TeamTag = DuplicatedTags.Pop();
 				NewTeam->PartyUniqueId = Party.UniqueId;
-				
+
 				OutTeams.Add(NewTeam);
 			}
 		}

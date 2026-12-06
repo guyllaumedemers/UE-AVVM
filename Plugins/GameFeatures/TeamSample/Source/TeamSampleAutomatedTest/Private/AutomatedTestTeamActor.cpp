@@ -47,8 +47,3 @@ ATeamNetTestReplicatedPlayerState::ATeamNetTestReplicatedPlayerState(const FObje
 {
 	TeamComponent = ObjectInitializer.CreateDefaultSubobject<UNonReplicatedPlayerStateTeamComponent>(this, TEXT("TeamComponent"));
 }
-
-bool ATeamNetTestReplicatedPlayerState::HasTeam() const
-{
-	return IsValid(TeamComponent) ? TeamComponent->OwningTeam.IsValid() : false;
-}
