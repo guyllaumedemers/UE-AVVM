@@ -51,6 +51,7 @@ public class InventorySampleEditor : ModuleRules
 				"DataRegistry",
 				"EditorScriptingUtilities",
 				"GameplayTagsEditor",
+				"InputCore",
 				"InventorySample",
 				"PropertyEditor",
 				"ToolWidgets",

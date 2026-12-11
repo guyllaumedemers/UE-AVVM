@@ -28,24 +28,9 @@
 #include "InventoryProviderDataEditObject.generated.h"
 
 class SCheckBoxList;
+class SInventoryProviderFtueWindow;
 class UDataTable;
 class UItemObject;
-
-/**
- *	Class description:
- *	
- *	UInventoryProviderArrayBuilder is a wrapper type for exposing Array collection of items to the editor. Using UObject derive type,
- *	we can use the FPropertyEditor, and the underline SExpandableArea + FDetailArrayBuilder to handle collection change actions such as Add/Remove.
- */
-UCLASS(NotBlueprintable)
-class INVENTORYSAMPLEEDITOR_API UInventoryProviderArrayBuilder : public UObject
-{
-	GENERATED_BODY()
-
-public:
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
-	TMap<TSoftClassPtr<UItemObject>, FFtue_ItemObjectProperties> FtueInventory{};
-};
 
 /**
  *	Class description:
@@ -90,10 +75,10 @@ private:
 
 	TWeakObjectPtr<UDataTable> SelectedDataTable_InventoryProviderDefinitions{nullptr};
 	FGameplayTagContainer LoadoutSlots{FGameplayTagContainer::EmptyContainer};
-	TStrongObjectPtr<UInventoryProviderArrayBuilder> DefaultInventory{nullptr};
 	TWeakObjectPtr<const UClass> ActorClass{nullptr};
 	ECheckBoxState CheckboxState{ECheckBoxState::Unchecked};
 	FString DataTablePackagePath{};
+	TSharedPtr<SInventoryProviderFtueWindow> ItemBuilderContext{nullptr};
 };
 
 /**

@@ -32,6 +32,7 @@
 #include "Backend/AVVMOnlineInventory.h"
 #include "Data/AVVMActorIdentifierTableRow.h"
 #include "Data/InventoryProviderTableRow.h"
+#include "Editor/InventoryProviderFtueWindow.h"
 #include "Factories/BlueprintFactory.h"
 #include "GameFramework/Actor.h"
 #include "GameFramework/Controller.h"
@@ -140,21 +141,6 @@ FText UFtueInventoryProviderDataEditObject::GetModalTitle_OnClosure() const
 
 TSharedPtr<SWidget> UFtueInventoryProviderDataEditObject::GetCreationMode()
 {
-	TSharedPtr<IDetailsView> ItemArrayDetailView{nullptr};
-	if (FModuleManager::Get().IsModuleLoaded("PropertyEditor") && !DefaultInventory.IsValid())
-	{
-		FDetailsViewArgs DetailsViewArgs{};
-		DetailsViewArgs.bAllowSearch = true;
-		DetailsViewArgs.NameAreaSettings = FDetailsViewArgs::HideNameArea;
-		DetailsViewArgs.bAllowFavoriteSystem = false;
-
-		DefaultInventory = TStrongObjectPtr(NewObject<UInventoryProviderArrayBuilder>());
-		FPropertyEditorModule& PropertyModule = FModuleManager::LoadModuleChecked<FPropertyEditorModule>("PropertyEditor");
-		ItemArrayDetailView = PropertyModule.CreateDetailView(DetailsViewArgs);
-		ItemArrayDetailView->SetObject(DefaultInventory.Get());
-		ItemArrayDetailView->GetIsPropertyEditingEnabledDelegate().BindUObject(this, &UFtueInventoryProviderDataEditObject::IsEnabled_OnActorClassChanged);
-	}
-
 	return SNew(SOverlay)
 		+ SOverlay::Slot()
 		[
@@ -277,9 +263,9 @@ TSharedPtr<SWidget> UFtueInventoryProviderDataEditObject::GetCreationMode()
 				]
 				+ SVerticalBox::Slot()
 				.Padding(12.f)
-				.AutoHeight()
+				.FillHeight(1.f)
 				[
-					ItemArrayDetailView.ToSharedRef()
+					SAssignNew(ItemBuilderContext, SInventoryProviderFtueWindow)
 				]
 				+ SVerticalBox::Slot()
 				.Padding(12.f)
@@ -357,11 +343,11 @@ bool UFtueInventoryProviderDataEditObject::IsEnabled_GenerateButton() const
 {
 	if ((CheckboxState == ECheckBoxState::Checked))
 	{
-		return !LoadoutSlots.IsEmpty() && DefaultInventory.IsValid() && !DefaultInventory->FtueInventory.IsEmpty();
+		return !LoadoutSlots.IsEmpty() && ItemBuilderContext.IsValid() && ItemBuilderContext->HasAnySources();
 	}
 	else
 	{
-		return DefaultInventory.IsValid() && !DefaultInventory->FtueInventory.IsEmpty();
+		return ItemBuilderContext.IsValid() && ItemBuilderContext->HasAnySources();
 	}
 }
 
@@ -373,6 +359,10 @@ const UClass* UFtueInventoryProviderDataEditObject::OnGetClass() const
 void UFtueInventoryProviderDataEditObject::OnSetClass(const UClass* NewSelectedClass)
 {
 	ActorClass = NewSelectedClass;
+	if (ItemBuilderContext.IsValid())
+	{
+		ItemBuilderContext->SetInventoryProviderActorClass(NewSelectedClass);
+	}
 }
 
 ECheckBoxState UFtueInventoryProviderDataEditObject::GetOnCheckboxState() const
@@ -486,8 +476,7 @@ bool UFtueInventoryProviderDataEditObject::TryCreateNewInventoryProvider()
 	const bool bRequireSlotDefinition = (GetOnCheckboxState() == ECheckBoxState::Checked);
 	NewInventoryProvider->ParentActorIdentifierId = {GetRegistryType_ActorIdentifiers(), RowName};
 	NewInventoryProvider->bCanInventoryProviderEquipItems = bRequireSlotDefinition;
-	// TODO @gdemers Rework so defining those properties is easier for user, and we take them by the hand as they add new entries.
-	NewInventoryProvider->ParentFtueInventory = DefaultInventory.IsValid() ? DefaultInventory->FtueInventory : TMap<TSoftClassPtr<UItemObject>, FFtue_ItemObjectProperties>{};
+	NewInventoryProvider->ParentFtueInventory = ItemBuilderContext.IsValid() ? ItemBuilderContext->GenerateProviderFtueInventory() : TMap<TSoftClassPtr<UItemObject>, FFtue_ItemObjectProperties>{};
 	if (bRequireSlotDefinition)
 	{
 		NewInventoryProvider->DefaultSlotTags = LoadoutSlots.GetGameplayTagArray();
