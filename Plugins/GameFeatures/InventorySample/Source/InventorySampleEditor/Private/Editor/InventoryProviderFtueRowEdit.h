@@ -26,6 +26,10 @@
 #include "UObject/StrongObjectPtr.h"
 #include "Widgets/SCompoundWidget.h"
 
+#if WITH_EDITOR
+#include "Misc/DataValidation.h"
+#endif
+
 #include "InventoryProviderFtueRowEdit.generated.h"
 
 class IDetailsView;
@@ -43,6 +47,13 @@ class INVENTORYSAMPLEEDITOR_API UInventoryProvider_ItemPropertyEditorObject : pu
 	GENERATED_BODY()
 
 public:
+#if WITH_EDITOR
+	virtual EDataValidationResult IsDataValid(class FDataValidationContext& Context) const override;
+#endif
+	
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Designers")
+	FGameplayTagContainer ItemRelationshipTags{FGameplayTagContainer::EmptyContainer};
+	
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Designers")
 	TSoftObjectPtr<UItemDefinitionDataAsset> ItemDefinition{nullptr};
 
@@ -69,6 +80,8 @@ public:
 
 	/** Constructs this widget with InArgs */
 	void Construct(const FArguments& InArgs);
+	
+	const UInventoryProvider_ItemPropertyEditorObject* GetData() const;
 	FString GetNamePretty() const;
 
 private:

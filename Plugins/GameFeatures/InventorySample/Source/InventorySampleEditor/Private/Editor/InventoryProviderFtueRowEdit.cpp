@@ -22,6 +22,14 @@
 #include "PropertyCustomizationHelpers.h"
 #include "Modules/ModuleManager.h"
 
+#if WITH_EDITOR
+EDataValidationResult UInventoryProvider_ItemPropertyEditorObject::IsDataValid(class FDataValidationContext& Context) const
+{
+	// TODO @gdemers validate item relationship here!
+	return Super::IsDataValid(Context);
+}
+#endif
+
 void SInventoryProviderFtueRowEdit::Construct(const FArguments& InArgs)
 {
 	TSharedPtr<IDetailsView> ItemArrayDetailView{nullptr};
@@ -42,6 +50,11 @@ void SInventoryProviderFtueRowEdit::Construct(const FArguments& InArgs)
 	[
 		ItemArrayDetailView.ToSharedRef()
 	];
+}
+
+const UInventoryProvider_ItemPropertyEditorObject* SInventoryProviderFtueRowEdit::GetData() const
+{
+	return DependentAttachmentProperties.Get();
 }
 
 FString SInventoryProviderFtueRowEdit::GetNamePretty() const

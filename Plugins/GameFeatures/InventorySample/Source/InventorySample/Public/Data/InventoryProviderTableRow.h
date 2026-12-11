@@ -89,6 +89,7 @@ struct INVENTORYSAMPLE_API FFtue_InventoryProviderTableRow : public FAVVMDataTab
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Designers", meta=(EditCondition="bCanInventoryProviderEquipItems"))
 	TArray<FGameplayTag> DefaultSlotTags{};
 
+	// TODO @gdemers theres a problem here. This prevent store twice the same item type, and making use of instanced id.
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Designers")
 	TMap<TSoftClassPtr<UItemObject>, FFtue_ItemObjectProperties> ParentFtueInventory{};
 };

@@ -476,7 +476,7 @@ bool UFtueInventoryProviderDataEditObject::TryCreateNewInventoryProvider()
 	const bool bRequireSlotDefinition = (GetOnCheckboxState() == ECheckBoxState::Checked);
 	NewInventoryProvider->ParentActorIdentifierId = {GetRegistryType_ActorIdentifiers(), RowName};
 	NewInventoryProvider->bCanInventoryProviderEquipItems = bRequireSlotDefinition;
-	NewInventoryProvider->ParentFtueInventory = ItemBuilderContext.IsValid() ? ItemBuilderContext->GenerateProviderFtueInventory() : TMap<TSoftClassPtr<UItemObject>, FFtue_ItemObjectProperties>{};
+	NewInventoryProvider->ParentFtueInventory = ItemBuilderContext.IsValid() ? ItemBuilderContext->GenerateInventoryProviderFtue() : TMap<TSoftClassPtr<UItemObject>, FFtue_ItemObjectProperties>{};
 	if (bRequireSlotDefinition)
 	{
 		NewInventoryProvider->DefaultSlotTags = LoadoutSlots.GetGameplayTagArray();

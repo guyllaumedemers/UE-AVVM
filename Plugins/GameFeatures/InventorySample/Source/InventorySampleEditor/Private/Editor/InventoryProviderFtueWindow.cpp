@@ -20,7 +20,11 @@
 #include "InventoryProviderFtueWindow.h"
 
 #include "InventoryProviderFtueRowEdit.h"
+#include "Backend/AVVMOnlineEncodingUtils.h"
+#include "Backend/AVVMOnlineInventory.h"
+#include "Data/ItemDefinitionDataAsset.h"
 #include "Misc/MessageDialog.h"
+#include "Tags/InventoryTags.h"
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Layout/SWidgetSwitcher.h"
 
@@ -101,10 +105,101 @@ void SInventoryProviderFtueWindow::SetInventoryProviderActorClass(const UClass* 
 	// TODO @gdemers validate if we should require saving old context, before refreshing list
 }
 
-TMap<TSoftClassPtr<UItemObject>, FFtue_ItemObjectProperties> SInventoryProviderFtueWindow::GenerateProviderFtueInventory() const
+TMap<TSoftClassPtr<UItemObject>, FFtue_ItemObjectProperties> SInventoryProviderFtueWindow::GenerateInventoryProviderFtue() const
 {
-	// TODO @gdemers parse the listview entries config, and generate the proper association
-	return {};
+	if (!ListViewWidget.IsValid())
+	{
+		return {};
+	}
+
+	const TArray<FName> SourceIds{ListViewWidget->GetItems()};
+
+	TArray<const UInventoryProvider_ItemPropertyEditorObject*> ItemPropertyEditorObjects{};
+	ItemPropertyEditorObjects.Reserve(SourceIds.Num());
+
+	for (const auto SourceId : SourceIds)
+	{
+		const TSharedPtr<ITableRow> Widget = ListViewWidget->WidgetFromItem(SourceId);
+		if (!Widget.IsValid())
+		{
+			continue;
+		}
+
+		const auto* RowEdit = static_cast<SInventoryProviderFtueRowEdit*>(Widget->GetContent().Get());
+		if (RowEdit != nullptr)
+		{
+			ItemPropertyEditorObjects.Add(RowEdit->GetData());
+		}
+	}
+	
+	TMap<TSoftClassPtr<UItemObject>, int32/*Count*/> InstanceCounter{};
+
+	TMap<TSoftClassPtr<UItemObject>, FFtue_ItemObjectProperties> OutInventoryProviderFtue{};
+	for (const auto* ItemPropertyEditorObject : ItemPropertyEditorObjects)
+	{
+		if (!IsValid(ItemPropertyEditorObject))
+		{
+			continue;
+		}
+
+		// @gdemers validate item relationship here!
+		FDataValidationContext Context{};
+		const EDataValidationResult Result = ItemPropertyEditorObject->IsDataValid(Context);
+		if (Result != EDataValidationResult::Valid)
+		{
+			continue;
+		}
+
+		// @gdemers synchronous load but the resources internal are lightweight
+		const auto* ItemDefinitionAsset = ItemPropertyEditorObject->ItemDefinition.LoadSynchronous();
+		if (!IsValid(ItemDefinitionAsset))
+		{
+			continue;
+		}
+
+		int32& ItemRefCounter = ++InstanceCounter.FindOrAdd(ItemDefinitionAsset->GetItemObjectClass());
+		if (!ensureAlwaysMsgf(ItemRefCounter >= 1, TEXT("Invalid Ref Counter.")) ||
+			!ensureAlwaysMsgf(ItemRefCounter <= UAVVMOnlineEncodingUtils::GetRangeAsBitMask(GET_ELEMENT_INSTANCED_ID_BIT_RANGE), TEXT("Ref Counter out-of-range. Check duplication of references.")))
+		{
+			continue;
+		}
+
+		FFtue_ItemObjectProperties& OutItemValue = OutInventoryProviderFtue.FindOrAdd(ItemDefinitionAsset->GetItemObjectClass());
+		OutItemValue.RelationshipTags = ItemPropertyEditorObject->ItemRelationshipTags;
+		OutItemValue.InstancedId = ItemRefCounter;
+		OutItemValue.StackCount = ItemPropertyEditorObject->StackSize;
+
+		for (const auto& [AttachmentSlotTag, Value] : ItemPropertyEditorObject->AttachmentDefinitions)
+		{
+			if (!ensureAlwaysMsgf(AttachmentSlotTag.IsValid(), TEXT("Invalid AttachmentSlotTag.")))
+			{
+				continue;
+			}
+
+			const auto* AttachmentDefinitionAsset = Value.LoadSynchronous();
+			if (!IsValid(AttachmentDefinitionAsset))
+			{
+				continue;
+			}
+
+			int32& AttachmentRefCounter = ++InstanceCounter.FindOrAdd(AttachmentDefinitionAsset->GetItemObjectClass());
+			if (!ensureAlwaysMsgf(AttachmentRefCounter >= 1, TEXT("Invalid Ref Counter.")) ||
+				!ensureAlwaysMsgf(AttachmentRefCounter <= UAVVMOnlineEncodingUtils::GetRangeAsBitMask(GET_ELEMENT_INSTANCED_ID_BIT_RANGE), TEXT("Ref Counter out-of-range. Check duplication of references.")))
+			{
+				continue;
+			}
+
+			constexpr int32 ImmutableStackCount{1};
+			// @gdemers will always be an attachment tied to an item. See AVVMOnlineInventory.h for details.
+			FFtue_ItemObjectProperties& OutAttachmentValue = OutInventoryProviderFtue.FindOrAdd(AttachmentDefinitionAsset->GetItemObjectClass());
+			OutAttachmentValue.RelationshipTags.AddTag(TAG_INVENTORYSAMPLE_ITEM_RELATIONSHIP_ATTACHMENT);
+			OutAttachmentValue.RelationshipTags.AddTag(TAG_INVENTORYSAMPLE_ITEM_RELATIONSHIP_ITEM);
+			OutAttachmentValue.InstancedId = AttachmentRefCounter;
+			OutAttachmentValue.StackCount = ImmutableStackCount;
+		}
+	}
+
+	return OutInventoryProviderFtue;
 }
 
 bool SInventoryProviderFtueWindow::HasAnySources() const
@@ -116,7 +211,7 @@ TSharedRef<ITableRow> SInventoryProviderFtueWindow::OnGenerateRow(FName InItem, 
 {
 	TSharedPtr<STableRow<FName>> OutListTableRow{};
 	SAssignNew(OutListTableRow, STableRow<FName>, OwnerTable)
-	.Padding(FMargin{0.f, 12.f})
+	.Padding(12.f)
 	[
 		SNew(SInventoryProviderFtueRowEdit)
 	];
