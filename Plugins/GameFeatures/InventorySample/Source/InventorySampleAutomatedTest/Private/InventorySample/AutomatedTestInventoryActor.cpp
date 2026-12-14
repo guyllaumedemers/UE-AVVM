@@ -300,14 +300,14 @@ bool AAutomatedTestInventoryActor::RunTest_ItemStacking() const
 		{
 			bResult &= (SingleSplit->GetRuntimeCount() == StackBounds);
 			bResult &= (ItemObject->GetRuntimeCount() == FMath::CeilToInt(SingleSplit->GetRuntimeCount() * 1.5) - StackBounds);
-		}
 
-		// @gdemers test the api for stacking.
-		const bool bHasOverflow = ItemObject->Stack(SingleSplit);
-		bResult &= bHasOverflow;
-		// @gdemers validate output for the swap operation last executed.
-		bResult &= (ItemObject->GetRuntimeCount() == StackBounds);
-		bResult &= (SingleSplit->GetRuntimeCount() == FMath::CeilToInt(ItemObject->GetRuntimeCount() * 1.5) - StackBounds);
+			// @gdemers test the api for stacking.
+			const bool bHasOverflow = ItemObject->Stack(SingleSplit);
+			bResult &= bHasOverflow;
+			// @gdemers validate output for the swap operation last executed.
+			bResult &= (ItemObject->GetRuntimeCount() == StackBounds);
+			bResult &= (SingleSplit->GetRuntimeCount() == FMath::CeilToInt(ItemObject->GetRuntimeCount() * 1.5) - StackBounds);
+		}
 	}
 
 	{
@@ -324,9 +324,6 @@ bool AAutomatedTestInventoryActor::RunTest_ItemStacking() const
 
 		InventoryComponent->Items.Add(SingleSplit);
 		InventoryComponent->CheckDisk();
-		// @gdemers revert our state after serialization so subsequent test only rely on data
-		// defined in our Inventory provider default definition.
-		InventoryComponent->Items.Remove(SingleSplit);
 
 		// @gdemers get-set file from disk caching all inventory providers representation.
 		const FStringView FileContent = UAVVMSaveGame::Static_GetSetFileContent(InventoryProviderPayloads, {});
@@ -339,13 +336,17 @@ bool AAutomatedTestInventoryActor::RunTest_ItemStacking() const
 			// @gdemers item types share the same ItemId, as such, our only way of differentiating is through storage position.
 			const int32 PrivateItemId = UItemObjectUtils::GetPrivateItemId(SingleSplit);
 			const int32 StoragePosition = UItemObjectUtils::FilterStoragePosition(PrivateItemId);
-			
+
 			const int32 SearchResult_PrivateItemId = UInventoryUtils::GetItemPrivateIdUsingStoragePosition(OutInventoryProviders, {}, StoragePosition);
 			const int32 NewItemStackCount = UAVVMOnlineEncodingUtils::DecodeInt32(SearchResult_PrivateItemId, GET_ELEMENT_STACK_COUNT_BIT_RANGE, GET_ELEMENT_STACK_COUNT_RSHIFT);
-			
+
 			bResult &= (SearchResult_PrivateItemId != INDEX_NONE);
 			bResult &= (NewItemStackCount == SingleSplit->GetRuntimeCount());
 		}
+
+		// @gdemers revert our state after serialization so subsequent test only rely on data
+		// defined in our Inventory provider default definition.
+		InventoryComponent->Items.Remove(SingleSplit);
 	}
 
 	return bResult;

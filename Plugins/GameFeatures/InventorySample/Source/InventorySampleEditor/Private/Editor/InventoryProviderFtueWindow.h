@@ -44,7 +44,7 @@ public:
 	void Construct(const FArguments& InArgs);
 	void SetInventoryProviderActorClass(const UClass* ProviderClass);
 	
-	TMap<TSoftClassPtr<UItemObject>, FFtue_ItemObjectProperties> GenerateInventoryProviderFtue() const;
+	TMap<TSoftClassPtr<UItemObject>, FFtue_ItemObjectArray> GenerateInventoryProviderFtue() const;
 	bool HasAnySources() const;
 
 private:

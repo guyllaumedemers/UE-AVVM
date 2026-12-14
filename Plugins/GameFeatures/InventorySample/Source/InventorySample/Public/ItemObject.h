@@ -87,19 +87,19 @@ struct INVENTORYSAMPLE_API FItemSparseData
 {
 	GENERATED_BODY()
 
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Designers", meta=(GetByRef, ToolTip="Define the Item behaviour. Example : Destroy on Drop, Cannot be trade, NPC owned, etc..."))
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Designers", meta=(GetByRef, Categories="InventorySample.Item.Behaviour", ToolTip="Define the Item behaviour. Example : Destroy on Drop, Cannot be trade, NPC owned, etc..."))
 	FGameplayTagContainer ItemBehaviourTypeTags{FGameplayTagContainer::EmptyContainer};
 
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Designers", meta=(GetByRef, ToolTip="Define the Item Category. Example : Passive, Offensive, Defensive, Consumable, etc... Allow building complex types."))
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Designers", meta=(GetByRef, Categories="InventorySample.Item.Type", ToolTip="Define the Item Category. Example : Passive, Offensive, Defensive, Consumable, etc... Allow building complex types."))
 	FGameplayTagContainer ItemTypeTags{FGameplayTagContainer::EmptyContainer};
 
 	// @gdemers its important to enforce that the tag order be from highest priority to lowest. Example : PrimarySlot, SecondarySlot, etc...
 	// an Item can be placed interchangeably in Primary or secondary, and allow context switching between both entries
 	// (but! that's only relevant for the UI, not for gameplay)(Gameplay only care about setting the active slot).
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Designers", meta=(GetByRef, ToolTip="Define the Slot Tags in which the item can be slotted in the loadout system."))
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Designers", meta=(GetByRef, Categories="InventorySample.Loadout.Slot", ToolTip="Define the Slot Tags in which the item can be slotted in the loadout system."))
 	FGameplayTagContainer ItemSlotTags{FGameplayTagContainer::EmptyContainer};
 
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Designers", meta=(GetByRef, ToolTip="Define the Slot Tags that compose this item. Usefull when attaching Modifiers at Runtime."))
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Designers", meta=(GetByRef, Categories="InventorySample.Attachment.Slot", ToolTip="Define the Slot Tags that compose this item. Usefull when attaching Modifiers at Runtime."))
 	FGameplayTagContainer ItemAttachmentSlotTags{FGameplayTagContainer::EmptyContainer};
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Designers", meta=(GetByRef, ToolTip="Points to a global mapping of tag to int32."))

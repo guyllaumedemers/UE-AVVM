@@ -105,7 +105,7 @@ void SInventoryProviderFtueWindow::SetInventoryProviderActorClass(const UClass* 
 	// TODO @gdemers validate if we should require saving old context, before refreshing list
 }
 
-TMap<TSoftClassPtr<UItemObject>, FFtue_ItemObjectProperties> SInventoryProviderFtueWindow::GenerateInventoryProviderFtue() const
+TMap<TSoftClassPtr<UItemObject>, FFtue_ItemObjectArray> SInventoryProviderFtueWindow::GenerateInventoryProviderFtue() const
 {
 	if (!ListViewWidget.IsValid())
 	{
@@ -134,7 +134,7 @@ TMap<TSoftClassPtr<UItemObject>, FFtue_ItemObjectProperties> SInventoryProviderF
 	
 	TMap<TSoftClassPtr<UItemObject>, int32/*Count*/> InstanceCounter{};
 
-	TMap<TSoftClassPtr<UItemObject>, FFtue_ItemObjectProperties> OutInventoryProviderFtue{};
+	TMap<TSoftClassPtr<UItemObject>, FFtue_ItemObjectArray> OutInventoryProviderFtue{};
 	for (const auto* ItemPropertyEditorObject : ItemPropertyEditorObjects)
 	{
 		if (!IsValid(ItemPropertyEditorObject))
@@ -164,7 +164,8 @@ TMap<TSoftClassPtr<UItemObject>, FFtue_ItemObjectProperties> SInventoryProviderF
 			continue;
 		}
 
-		FFtue_ItemObjectProperties& OutItemValue = OutInventoryProviderFtue.FindOrAdd(ItemDefinitionAsset->GetItemObjectClass());
+		FFtue_ItemObjectArray& OutItemArray = OutInventoryProviderFtue.FindOrAdd(ItemDefinitionAsset->GetItemObjectClass());
+		FFtue_ItemObjectProperties& OutItemValue = OutItemArray.Items.Add_GetRef({});
 		OutItemValue.RelationshipTags = ItemPropertyEditorObject->ItemRelationshipTags;
 		OutItemValue.InstancedId = ItemRefCounter;
 		OutItemValue.StackCount = ItemPropertyEditorObject->StackSize;
@@ -191,7 +192,8 @@ TMap<TSoftClassPtr<UItemObject>, FFtue_ItemObjectProperties> SInventoryProviderF
 
 			constexpr int32 ImmutableStackCount{1};
 			// @gdemers will always be an attachment tied to an item. See AVVMOnlineInventory.h for details.
-			FFtue_ItemObjectProperties& OutAttachmentValue = OutInventoryProviderFtue.FindOrAdd(AttachmentDefinitionAsset->GetItemObjectClass());
+			FFtue_ItemObjectArray& OutAttachmentArray = OutInventoryProviderFtue.FindOrAdd(AttachmentDefinitionAsset->GetItemObjectClass());
+			FFtue_ItemObjectProperties& OutAttachmentValue = OutAttachmentArray.Items.Add_GetRef({});
 			OutAttachmentValue.RelationshipTags.AddTag(TAG_INVENTORYSAMPLE_ITEM_RELATIONSHIP_ATTACHMENT);
 			OutAttachmentValue.RelationshipTags.AddTag(TAG_INVENTORYSAMPLE_ITEM_RELATIONSHIP_ITEM);
 			OutAttachmentValue.InstancedId = AttachmentRefCounter;

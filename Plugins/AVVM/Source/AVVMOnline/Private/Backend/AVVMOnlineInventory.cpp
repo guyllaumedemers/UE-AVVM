@@ -21,6 +21,10 @@
 
 #include "Backend/AVVMOnlineEncodingUtils.h"
 
+AVVMONLINE_API const int32 RelationshipAttachmentBit{(1/*2^0*/)};
+AVVMONLINE_API const int32 RelationshipCharacterBit{(2/*2^1*/)};
+AVVMONLINE_API const int32 RelationshipItemBit{(4/*2^2*/)};
+
 int32 UAVVMOnlineInventoryUtils::GetPhysicalGlobalId(const int32 EncodedBits)
 {
 	constexpr int32 BitRange = GET_ELEMENT_VIRTUAL_GLOBAL_ID_BIT_RANGE;

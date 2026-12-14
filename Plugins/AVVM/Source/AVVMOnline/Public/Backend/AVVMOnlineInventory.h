@@ -34,6 +34,10 @@
 // character	010
 // item			100
 // ---------------
+AVVMONLINE_API extern const int32 RelationshipAttachmentBit;
+AVVMONLINE_API extern const int32 RelationshipCharacterBit;
+AVVMONLINE_API extern const int32 RelationshipItemBit;
+// ---------------
 // attachment, storage dependent	001
 // attachment, item dependent		101
 // attachment, character dependent	011

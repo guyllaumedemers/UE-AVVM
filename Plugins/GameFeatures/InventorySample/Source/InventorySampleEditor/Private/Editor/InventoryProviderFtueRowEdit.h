@@ -50,8 +50,8 @@ public:
 #if WITH_EDITOR
 	virtual EDataValidationResult IsDataValid(class FDataValidationContext& Context) const override;
 #endif
-	
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Designers")
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Designers", meta=(Categories="PrivateItemId.Relationship", ToolTip="Singular tag relationship for item in storage, and Two tag relationship on composed items (attachment tied to item/character). Note : Storage is a special case, and should leave this field empty."))
 	FGameplayTagContainer ItemRelationshipTags{FGameplayTagContainer::EmptyContainer};
 	
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Designers")
@@ -60,7 +60,7 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Designers")
 	bool bHasAttachments{false};
 
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Designers", meta=(Categories="InventorySample.Item.Slot", EditCondition="bHasAttachments", EditConditionHides))
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Designers", meta=(Categories="InventorySample.Attachment.Slot", EditCondition="bHasAttachments", EditConditionHides))
 	TMap<FGameplayTag/*Attachment Slot Tag*/, TSoftObjectPtr<UItemDefinitionDataAsset>> AttachmentDefinitions{};
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Designers", meta=(ClampMin="1", ClampMax="63", EditCondition="!bHasAttachments", EditConditionHides))

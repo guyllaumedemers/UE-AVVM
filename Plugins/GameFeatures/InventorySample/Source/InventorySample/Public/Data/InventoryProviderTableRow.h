@@ -44,10 +44,10 @@ USTRUCT(BlueprintType)
 struct INVENTORYSAMPLE_API FFtue_ItemObjectProperties
 {
 	GENERATED_BODY()
-	
+
 	static const int32 Static_GetRelationshipBitmask(const FFtue_ItemObjectProperties& ItemProperties);
 
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Designers")
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Designers", meta=(Categories="PrivateItemId.Relationship", ToolTip="Singular tag relationship for item in storage, and Two tag relationship on composed items (attachment tied to item/character). Note : Storage is a special case, and should leave this field empty."))
 	FGameplayTagContainer RelationshipTags{FGameplayTagContainer::EmptyContainer};
 
 	// @gdemers see AVVMOnlineInventory.h
@@ -56,6 +56,20 @@ struct INVENTORYSAMPLE_API FFtue_ItemObjectProperties
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Designers", meta=(ClampMin="1", ClampMax="127"))
 	int32 StackCount{INDEX_NONE};
+};
+
+/**
+ *	Class description:
+ *	
+ *	FFtue_ItemObjectArray is a context struct that aggregate item definition of identical type.
+ */
+USTRUCT(BlueprintType)
+struct INVENTORYSAMPLE_API FFtue_ItemObjectArray
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Designers", meta=(ShowOnlyInnerProperties, ToolTip="Define how many instances of this item exist in the user inventory."))
+	TArray<FFtue_ItemObjectProperties> Items{};
 };
 
 /**
@@ -86,10 +100,9 @@ struct INVENTORYSAMPLE_API FFtue_InventoryProviderTableRow : public FAVVMDataTab
 	bool bCanInventoryProviderEquipItems{false};
 
 	// @gdemers slot tags used to bind an item to an abstract location within the loadout system.
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Designers", meta=(EditCondition="bCanInventoryProviderEquipItems"))
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Designers", meta=(Categories="InventorySample.Loadout.Slot", EditCondition="bCanInventoryProviderEquipItems", EditConditionHides))
 	TArray<FGameplayTag> DefaultSlotTags{};
 
-	// TODO @gdemers theres a problem here. This prevent store twice the same item type, and making use of instanced id.
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Designers")
-	TMap<TSoftClassPtr<UItemObject>, FFtue_ItemObjectProperties> ParentFtueInventory{};
+	TMap<TSoftClassPtr<UItemObject>, FFtue_ItemObjectArray> ParentFtueInventory{};
 };

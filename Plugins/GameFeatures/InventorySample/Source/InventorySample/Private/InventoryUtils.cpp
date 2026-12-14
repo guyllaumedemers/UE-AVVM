@@ -197,8 +197,9 @@ void UInventoryUtils::CreateInventoryProvider(const FFtue_InventoryProviderTable
 
 	TMap<int32/*PrivateItemId_WithoutStorage*/, TWeakObjectPtr<const UItemObject>> ItemCDOs{};
 	TArray<TWeakObjectPtr<const UItemObject>> OrderedItemCDOs{};
+	TArray<int32/*Relationship bitmask*/> ItemsRelationshipBitmask{};
 	// @gdemers generate PrivateItemIds for all entries defined for a given Provider
-	for (auto& [ItemObjectClass, ProviderDefaultItemProperties] : TableRowEntry->ParentFtueInventory)
+	for (auto& [ItemObjectClass, ProviderItemArray] : TableRowEntry->ParentFtueInventory)
 	{
 		if (ItemObjectClass.IsNull())
 		{
@@ -213,11 +214,21 @@ void UInventoryUtils::CreateInventoryProvider(const FFtue_InventoryProviderTable
 		}
 
 		const auto* ItemObjectCDO = Class->GetDefaultObject<UItemObject>();
-		const int32 PrivateItemId = UInventoryUtils::CreateDefaultPrivateItemId(ItemObjectCDO, ProviderDefaultItemProperties);
+		for (const auto& UniqueItem : ProviderItemArray.Items)
+		{
+			const int32 PrivateItemId = UInventoryUtils::CreateDefaultPrivateItemId(ItemObjectCDO, UniqueItem);
+			if (!ensureAlwaysMsgf(!ItemCDOs.Contains(PrivateItemId), TEXT("Duplicated item definition.")))
+			{
+				continue;
+			}
 
-		ItemCDOs.FindOrAdd(PrivateItemId, ItemObjectCDO);
-		OrderedItemCDOs.Add(ItemObjectCDO);
-		OutItems.Add(PrivateItemId);
+			ItemCDOs.Add(PrivateItemId, ItemObjectCDO);
+			OutItems.Add(PrivateItemId);
+			// @gdemers to resolve loadout, we need to only process items tied to character, not other items.
+			ItemsRelationshipBitmask.Add(FFtue_ItemObjectProperties::Static_GetRelationshipBitmask(UniqueItem));
+			// @gdemers IMPORTANT : collection size mismatch isnt supported, which is why we append duplicated CDO ptr.
+			OrderedItemCDOs.Add(ItemObjectCDO);
+		}
 	}
 
 	// @gdemers all items are initialized. if our inventory provider definition was configured correctly,
@@ -232,6 +243,9 @@ void UInventoryUtils::CreateInventoryProvider(const FFtue_InventoryProviderTable
 		return;
 	}
 
+	// @gdemers we may have the same item twice but the item type in question allow equipping in left-hand, or right-hand,
+	// so updating our available slot selection is required between assignments.
+	TArray<FGameplayTag> AvailableSlotTags{TableRowEntry->DefaultSlotTags};
 	for (int32 i = 0; i < OrderedItemCDOs.Num(); ++i)
 	{
 		const auto& ItemObjectCDO = OrderedItemCDOs[i];
@@ -240,17 +254,28 @@ void UInventoryUtils::CreateInventoryProvider(const FFtue_InventoryProviderTable
 			continue;
 		}
 
-		const auto* SearchResult = TableRowEntry->DefaultSlotTags.FindByPredicate([AllowedSlots = ItemObjectCDO->BP_GetItemSlotTags()](const FGameplayTag& Tag)
+		// @gdemers items without ties, of attachment tied to items shouldnt be considered for loadout assignment,
+		// only elements that have ties to the character. example : armor piece, weapons, necklace, etc...
+		if ((RelationshipCharacterBit != (ItemsRelationshipBitmask[i] & RelationshipCharacterBit)))
+		{
+			continue;
+		}
+
+		const auto* SearchResult = AvailableSlotTags.FindByPredicate([AllowedSlots = ItemObjectCDO->BP_GetItemSlotTags()](const FGameplayTag& Tag)
 		{
 			return AllowedSlots.HasTagExact(Tag);
 		});
 
-		if (ensureAlwaysMsgf(SearchResult != nullptr, TEXT("Player hasn't defined the required slot tags to support equipping this item.")) &&
-			ensureAlwaysMsgf(!OutLoadout.Contains(*SearchResult), TEXT("Duplicated assignment for the current Inventory Provider.")))
+		const FGameplayTag Tag = (SearchResult != nullptr) ? (*SearchResult) : FGameplayTag::EmptyTag;
+		if (!ensureAlwaysMsgf(Tag.IsValid(), TEXT("Failed to find valid tag.")) ||
+			!ensureAlwaysMsgf(!OutLoadout.Contains(Tag), TEXT("Duplicated assignment for the current Inventory Provider.")))
 		{
-			// @gdemers OutItems[i] return the proper bitmask with storage referencing, and position included.
-			OutLoadout.FindOrAdd(*SearchResult, OutItems[i]);
+			continue;
 		}
+
+		AvailableSlotTags.RemoveSingleSwap(Tag);
+		// @gdemers OutItems[i] return the proper bitmask with storage referencing, and position included.
+		OutLoadout.Add(Tag, OutItems[i]);
 	}
 }
 

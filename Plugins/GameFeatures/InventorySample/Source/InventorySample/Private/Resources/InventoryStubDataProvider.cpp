@@ -59,7 +59,7 @@ TArray<int32> UInventoryStubDataProvider::MakePropertyStubData() const
 	TArray<int32> Items;
 
 	// @gdemers generate PrivateItemIds for all entries defined for a given Provider
-	for (auto& [ItemObjectClass, ProviderDefaultItemProperties] : Row->ParentFtueInventory)
+	for (auto& [ItemObjectClass, ProviderItemArray] : Row->ParentFtueInventory)
 	{
 		if (ItemObjectClass.IsNull())
 		{
@@ -74,10 +74,17 @@ TArray<int32> UInventoryStubDataProvider::MakePropertyStubData() const
 		}
 
 		const auto* ItemObjectCDO = Class->GetDefaultObject<UItemObject>();
-		const int32 PrivateItemId = UInventoryUtils::CreateDefaultPrivateItemId(ItemObjectCDO, ProviderDefaultItemProperties);
+		for (const auto& UniqueItem : ProviderItemArray.Items)
+		{
+			const int32 PrivateItemId = UInventoryUtils::CreateDefaultPrivateItemId(ItemObjectCDO, UniqueItem);
+			if (ensureAlwaysMsgf(ItemCDOs.Contains(PrivateItemId), TEXT("Duplicated item definition.")))
+			{
+				continue;
+			}
 
-		ItemCDOs.FindOrAdd(PrivateItemId, ItemObjectCDO);
-		Items.Add(PrivateItemId);
+			ItemCDOs.FindOrAdd(PrivateItemId, ItemObjectCDO);
+			Items.Add(PrivateItemId);
+		}
 	}
 
 	// @gdemers all items are initialized. if our inventory provider definition was configured correctly,

@@ -1294,7 +1294,7 @@ void UActorInventoryComponent::OnNewActorStateBound(const TWeakObjectPtr<UItemOb
 	// @gdemers handle default equipping our primary weapon upon construction. it is safe to assume at this point
 	// that our anim instance is linked to the owning character.
 	const FGameplayTagContainer& SlotTags = Item->BP_GetItemSlotTags();
-	if (!SlotTags.HasTagExact(TAG_INVENTORYSAMPLE_ITEM_SLOT_OFFENSIVE_PRIMARY))
+	if (!SlotTags.HasTagExact(TAG_INVENTORYSAMPLE_LOADOUT_SLOT_OFFENSIVE_PRIMARY))
 	{
 		return;
 	}

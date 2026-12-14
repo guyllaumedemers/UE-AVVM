@@ -19,6 +19,7 @@
 //SOFTWARE.
 #include "Data/InventoryProviderTableRow.h"
 
+#include "Backend/AVVMOnlineInventory.h"
 #include "Tags/InventoryTags.h"
 
 const int32 FFtue_ItemObjectProperties::Static_GetRelationshipBitmask(const FFtue_ItemObjectProperties& ItemProperties)
@@ -26,17 +27,17 @@ const int32 FFtue_ItemObjectProperties::Static_GetRelationshipBitmask(const FFtu
 	int32 Bitmask = 0; // @gdemers 0 is storage by design
 	if (ItemProperties.RelationshipTags.HasAnyExact(FGameplayTagContainer(TAG_INVENTORYSAMPLE_ITEM_RELATIONSHIP_ATTACHMENT)))
 	{
-		Bitmask += (1/*2^0*/);
+		Bitmask += RelationshipAttachmentBit;
 	}
 
 	if (ItemProperties.RelationshipTags.HasAnyExact(FGameplayTagContainer{TAG_INVENTORYSAMPLE_ITEM_RELATIONSHIP_CHARACTER}))
 	{
-		Bitmask += (2/*2^1*/);
+		Bitmask += RelationshipCharacterBit;
 	}
 
 	if (ItemProperties.RelationshipTags.HasAnyExact(FGameplayTagContainer{TAG_INVENTORYSAMPLE_ITEM_RELATIONSHIP_ITEM}))
 	{
-		Bitmask += (4/*2^2*/);
+		Bitmask += RelationshipItemBit;
 	}
 
 	return Bitmask;
