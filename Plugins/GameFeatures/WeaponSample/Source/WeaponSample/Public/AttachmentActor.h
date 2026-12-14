@@ -73,7 +73,7 @@ struct WEAPONSAMPLE_API FAttachmentActorSparseData
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Designers", meta=(GetByRef, InlineEditConditionToggle))
 	bool bDoesAllowDefiningAttachmentSlotTag{false};
 
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Designers", meta=(GetByRef, EditCondition="bDoesAllowDefiningAttachmentSlotTag"))
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Designers", meta=(GetByRef, Categories="InventorySample.Attachment.Slot", EditCondition="bDoesAllowDefiningAttachmentSlotTag"))
 	FGameplayTag AttachmentSlotTag{FGameplayTag::EmptyTag};
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Designers", meta=(GetByRef, InlineEditConditionToggle))

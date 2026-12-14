@@ -77,12 +77,12 @@ TArray<int32> UInventoryStubDataProvider::MakePropertyStubData() const
 		for (const auto& UniqueItem : ProviderItemArray.Items)
 		{
 			const int32 PrivateItemId = UInventoryUtils::CreateDefaultPrivateItemId(ItemObjectCDO, UniqueItem);
-			if (ensureAlwaysMsgf(ItemCDOs.Contains(PrivateItemId), TEXT("Duplicated item definition.")))
+			if (!ensureAlwaysMsgf(!ItemCDOs.Contains(PrivateItemId), TEXT("Duplicated item definition.")))
 			{
 				continue;
 			}
 
-			ItemCDOs.FindOrAdd(PrivateItemId, ItemObjectCDO);
+			ItemCDOs.Add(PrivateItemId, ItemObjectCDO);
 			Items.Add(PrivateItemId);
 		}
 	}

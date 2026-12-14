@@ -199,7 +199,14 @@ void UNonReplicatedLoadoutObject::Cycle(const FGameplayTag& TargetTag)
 		// @gdemers for server and client, we need to capture the user selection
 		// locally, or received via RPC, and execute actions based on the state of the active index, and pending to be active index.
 		const int32 NewTargetIndex = CyclingSlots.IndexOfByKey(TargetTag);
-		ensureAlwaysMsgf(UAVVMPredictiveInputUtils::Capture(NewTargetIndex, PredictiveInputIndex), TEXT("Invalid Capture operation."));
+		if (NewTargetIndex == INDEX_NONE)
+		{
+			return;
+		}
+		else
+		{
+			ensureAlwaysMsgf(UAVVMPredictiveInputUtils::Capture(NewTargetIndex, PredictiveInputIndex), TEXT("Invalid Capture operation."));
+		}
 		
 		if (Outer->HasAuthority())
 		{

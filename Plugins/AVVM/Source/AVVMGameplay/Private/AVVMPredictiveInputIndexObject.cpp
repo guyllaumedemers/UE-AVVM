@@ -45,8 +45,8 @@ bool UAVVMPredictiveInputUtils::Capture(const int32 NewInputIndex,
 	const int32 NextCapturedInputIndex = NewInputIndex;
 
 	// @gdemers Pause any animation that may be running on the currently active instance, or set pending kill already paused animation.
-	if (ensureAlwaysMsgf(OutResult.PredictiveInputIndexes.IsValidIndex(PrevCapturedInputIndex),
-	                     TEXT("Invalid KVP.")))
+	if (PrevCapturedInputIndex != INDEX_NONE && ensureAlwaysMsgf(OutResult.PredictiveInputIndexes.IsValidIndex(PrevCapturedInputIndex),
+	                                                             TEXT("Invalid KVP.")))
 	{
 		auto& OutPrevEnumResult = OutResult.PredictiveInputIndexes[PrevCapturedInputIndex];
 
@@ -63,8 +63,8 @@ bool UAVVMPredictiveInputUtils::Capture(const int32 NewInputIndex,
 	}
 
 	// @gdemers Restore/Restart any animation that may have been paused due to desync, old state invalidation, or based on rapid sequence of user updates.
-	if (!ensureAlwaysMsgf(OutResult.PredictiveInputIndexes.IsValidIndex(NextCapturedInputIndex),
-	                      TEXT("Invalid KVP.")))
+	if ((NextCapturedInputIndex == INDEX_NONE) || !ensureAlwaysMsgf(OutResult.PredictiveInputIndexes.IsValidIndex(NextCapturedInputIndex),
+	                                                                TEXT("Invalid KVP.")))
 	{
 		return false;
 	}
