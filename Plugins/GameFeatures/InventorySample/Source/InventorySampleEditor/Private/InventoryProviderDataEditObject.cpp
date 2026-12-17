@@ -38,6 +38,7 @@
 #include "GameFramework/Controller.h"
 #include "GameFramework/Pawn.h"
 #include "Kismet2/BlueprintEditorUtils.h"
+#include "Kismet2/KismetEditorUtilities.h"
 #include "Misc/MessageDialog.h"
 #include "Modules/ModuleManager.h"
 #include "Widgets/SOverlay.h"
@@ -141,6 +142,10 @@ FText UFtueInventoryProviderDataEditObject::GetModalTitle_OnClosure() const
 
 TSharedPtr<SWidget> UFtueInventoryProviderDataEditObject::GetCreationMode()
 {
+	// @gdemers enforce refreshing asset registry with all gamefeature plugin content.
+	const TArray<FName> GameFeaturePluginMountPaths = UAVVMEditorToolkitUtils::GetGameFeatureMountPaths();
+	UAVVMEditorToolkitUtils::LoadMatchingClassesForPicker(AActor::StaticClass(), GameFeaturePluginMountPaths);
+	
 	return SNew(SOverlay)
 		+ SOverlay::Slot()
 		[
@@ -246,7 +251,7 @@ TSharedPtr<SWidget> UFtueInventoryProviderDataEditObject::GetCreationMode()
 				.AutoHeight()
 				[
 					SNew(SGameplayTagContainerCombo)
-					.Filter(TEXT("InventorySample.Item.Slot"))
+					.Filter(TEXT("InventorySample.Attachment.Slot"))
 					.IsEnabled_UObject(this, &UFtueInventoryProviderDataEditObject::IsEnabled_OnSlotTagRequirementsChanged)
 					.TagContainer_UObject(this, &UFtueInventoryProviderDataEditObject::GetTagContainer)
 					.OnTagCleared_UObject(this, &UFtueInventoryProviderDataEditObject::OnTagCleared)
@@ -414,8 +419,10 @@ FReply UFtueInventoryProviderDataEditObject::OnButtonClick_GenerateActorClass()
 		FBPInterfaceDescription ProviderInterface{};
 		ProviderInterface.Interface = UInventoryProvider::StaticClass();
 		NewBlueprint->ImplementedInterfaces.Add({MoveTemp(ProviderInterface)});
+		
+		// @gdemers enforce refreshing asset registry with new addition so the class picker can update.
+		FKismetEditorUtilities::CompileBlueprint(NewBlueprint);
 		ensureAlwaysMsgf(UEditorAssetLibrary::SaveLoadedAsset(NewBlueprint), TEXT("Failed to save Package."));
-
 		AssetTools.Get().OpenEditorForAssets({NewBlueprint});
 		return FReply::Handled();
 	}

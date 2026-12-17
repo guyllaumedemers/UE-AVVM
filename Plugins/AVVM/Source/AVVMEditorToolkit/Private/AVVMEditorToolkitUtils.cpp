@@ -26,6 +26,7 @@
 #include "DataTableEditorUtils.h"
 #include "EditorAssetLibrary.h"
 #include "ObjectTools.h"
+#include "AssetRegistry/AssetRegistryModule.h"
 #include "Data/AVVMActorDefinitionDataAsset.h"
 #include "Data/AVVMActorIdentifierTableRow.h"
 #include "Data/AVVMActorUIDefinitionDataAsset.h"
@@ -521,6 +522,64 @@ bool UAVVMEditorToolkitUtils::DeleteDataRegistryId(UDataTable* DataTable,
 	}
 
 	return bResult;
+}
+
+TArray<FName> UAVVMEditorToolkitUtils::GetGameFeatureMountPaths()
+{
+	TArray<FName> OutResults{};
+	for (const auto& Plugin : IPluginManager::Get().GetEnabledPlugins())
+	{
+		const FString& DescriptorFile = Plugin->GetDescriptorFileName();
+		FString MountedRoot = Plugin->GetMountedAssetPath();
+
+		if (MountedRoot.IsEmpty())
+		{
+			continue;
+		}
+
+		if (DescriptorFile.Contains(TEXT("/Plugins/GameFeatures/")) || DescriptorFile.Contains(TEXT("\\Plugins\\GameFeatures\\")))
+		{
+			MountedRoot.RemoveFromEnd(TEXT("/"));
+			OutResults.AddUnique(FName(MoveTemp(MountedRoot)));
+		}
+	}
+
+	return OutResults;
+}
+
+bool UAVVMEditorToolkitUtils::LoadMatchingClassesForPicker(const UClass* RequiredBaseClass,
+                                                           const TArray<FName>& GameFeatureMountPaths)
+{
+	if (!IsValid(RequiredBaseClass) || GameFeatureMountPaths.IsEmpty() || !FModuleManager::Get().IsModuleLoaded(TEXT("AssetRegistry")))
+	{
+		return false;
+	}
+
+	auto& AssetRegistry = FModuleManager::LoadModuleChecked<FAssetRegistryModule>(TEXT("AssetRegistry")).Get();
+
+	FARFilter Filter{};
+	Filter.bRecursivePaths = true;
+	Filter.bRecursiveClasses = true;
+	Filter.ClassPaths.Add(UBlueprint::StaticClass()->GetClassPathName());
+	Filter.PackagePaths.Append(GameFeatureMountPaths);
+
+	TArray<FAssetData> OutAssets{};
+	AssetRegistry.GetAssets(Filter, OutAssets);
+
+	for (const FAssetData& AssetData : OutAssets)
+	{
+		FString ParentClassTag{};
+		if (AssetData.GetTagValue(FName(TEXT("ParentClass")), ParentClassTag) && !ParentClassTag.Contains(RequiredBaseClass->GetName()))
+		{
+			continue;
+		}
+		else
+		{
+			AssetData.GetAsset();
+		}
+	}
+
+	return true;
 }
 
 UDataTable* UAVVMDataTableFactory::MakeNewDataTable(UObject* InParent, FName Name, EObjectFlags Flags)

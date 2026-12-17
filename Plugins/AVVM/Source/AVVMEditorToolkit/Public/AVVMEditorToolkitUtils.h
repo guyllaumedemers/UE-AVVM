@@ -197,6 +197,12 @@ public:
 	
 	UFUNCTION(BlueprintCallable)
 	static bool DeleteDataRegistryId(UDataTable* DataTable, const FDataRegistryId& RegistryId, const bool bShouldRemoveRowOnly = false);
+	
+	UFUNCTION(BlueprintCallable)
+	static TArray<FName> GetGameFeatureMountPaths();
+	
+	UFUNCTION(BlueprintCallable)
+	static bool LoadMatchingClassesForPicker(const UClass* RequiredBaseClass, const TArray<FName>& GameFeatureMountPaths);
 };
 
 template <typename TAsset>
