@@ -24,6 +24,7 @@
 #include "Backend/AVVMOnlineInventory.h"
 #include "Data/ItemDefinitionDataAsset.h"
 #include "Misc/MessageDialog.h"
+#include "SWidgets/AVVMEditorToolkitPluginLegend.h"
 #include "Tags/InventoryTags.h"
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Layout/SWidgetSwitcher.h"
@@ -47,6 +48,16 @@ void SInventoryProviderFtueWindow::Construct(const FArguments& InArgs)
 	[
 		SNew(SVerticalBox)
 		+ SVerticalBox::Slot()
+		.Padding(12.f)
+		[
+			SNew(SAVVMEditorToolkitPluginLegend)
+			.Visibility(this, &SInventoryProviderFtueWindow::OnVisibilityChanged_ModeLegend)
+			.HeaderTitle(NSLOCTEXT("AVVMEditorToolkit", "UFtueInventoryProviderDataEditObject::Legend", "Property Legend"))
+			.Add(NSLOCTEXT("AVVMEditorToolkit", "ItemRelationshipTags", "ItemRelationshipTags: Define single tag for item in storage, and Two tags for items with dependencies. Important : Storage are special case, and reference no tag."))
+			.Add(NSLOCTEXT("AVVMEditorToolkit", "AttachmentDefinitions", "AttachmentDefinitions: Optional dependencies composing this item."))
+		]
+		+ SVerticalBox::Slot()
+		.Padding(12.f)
 		.AutoHeight()
 		[
 			SNew(SHorizontalBox)
@@ -79,6 +90,7 @@ void SInventoryProviderFtueWindow::Construct(const FArguments& InArgs)
 			]
 		]
 		+ SVerticalBox::Slot()
+		.Padding(12.f)
 		.FillHeight(1.f)
 		[
 			SNew(SHorizontalBox)
@@ -219,6 +231,11 @@ TSharedRef<ITableRow> SInventoryProviderFtueWindow::OnGenerateRow(FName InItem, 
 	];
 
 	return OutListTableRow.ToSharedRef();
+}
+
+EVisibility SInventoryProviderFtueWindow::OnVisibilityChanged_ModeLegend() const
+{
+	return ListViewWidget.IsValid() && (ListViewWidget->GetItems().Num() > 0) ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed;
 }
 
 FReply SInventoryProviderFtueWindow::OnButtonClicked_AddItem()

@@ -21,7 +21,11 @@
 
 #include "CoreMinimal.h"
 
+#include "Components/VerticalBox.h"
+
 #include "Widgets/SCompoundWidget.h"
+
+class SVerticalBox;
 
 /**
  *	Class description:
@@ -33,8 +37,27 @@ class AVVMEDITORTOOLKIT_API SAVVMEditorToolkitPluginLegend : public SCompoundWid
 {
 public:
 	SLATE_BEGIN_ARGS(SAVVMEditorToolkitPluginLegend){}
+	SLATE_ARGUMENT(FText, HeaderTitle)
+
+	TArray<FText> BulletPoints;
+
+	WidgetArgsType& Add(const FText& NewBulletPoint)
+	{
+		BulletPoints.Add(NewBulletPoint);
+		return *this;
+	}
+
+	WidgetArgsType& Append(const TArray<FText>& NewBulletPoints)
+	{
+		BulletPoints.Append(NewBulletPoints);
+		return *this;
+	}
+		
 	SLATE_END_ARGS()
 
 	/** Constructs this widget with InArgs */
 	void Construct(const FArguments& InArgs);
+
+protected:
+	TSharedPtr<SVerticalBox> ListBox{nullptr};
 };

@@ -251,7 +251,7 @@ TSharedPtr<SWidget> UFtueInventoryProviderDataEditObject::GetCreationMode()
 				.AutoHeight()
 				[
 					SNew(SGameplayTagContainerCombo)
-					.Filter(TEXT("InventorySample.Attachment.Slot"))
+					.Filter(TEXT("InventorySample.Loadout.Slot"))
 					.IsEnabled_UObject(this, &UFtueInventoryProviderDataEditObject::IsEnabled_OnSlotTagRequirementsChanged)
 					.TagContainer_UObject(this, &UFtueInventoryProviderDataEditObject::GetTagContainer)
 					.OnTagCleared_UObject(this, &UFtueInventoryProviderDataEditObject::OnTagCleared)
@@ -267,7 +267,6 @@ TSharedPtr<SWidget> UFtueInventoryProviderDataEditObject::GetCreationMode()
 					.Text(NSLOCTEXT("AVVMEditorToolkit", "Guide::InventoryProvider::Step5", "Step 5: Define the default inventory content your Provider holds on FTUE."))
 				]
 				+ SVerticalBox::Slot()
-				.Padding(12.f)
 				.FillHeight(1.f)
 				[
 					SAssignNew(ItemBuilderContext, SInventoryProviderFtueWindow)

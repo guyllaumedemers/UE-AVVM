@@ -19,12 +19,41 @@
 //SOFTWARE.
 #include "SWidgets/AVVMEditorToolkitPluginLegend.h"
 
+#include "Widgets/Text/STextBlock.h"
+
 void SAVVMEditorToolkitPluginLegend::Construct(const FArguments& InArgs)
 {
-	/*
 	ChildSlot
 	[
-		// Populate the widget
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot()
+		.AutoHeight()
+		[
+			SNew(STextBlock)
+			.TextStyle(FAppStyle::Get(), "NormalText")
+			.TransformPolicy(ETextTransformPolicy::ToUpper)
+			.Text(InArgs._HeaderTitle)
+		]
+		+ SVerticalBox::Slot()
+		.AutoHeight()
+		[
+			SAssignNew(ListBox, SVerticalBox)
+		]
 	];
-	*/
+
+	if (!ListBox.IsValid())
+	{
+		return;
+	}
+
+	for (const FText& BulletPoint : InArgs.BulletPoints)
+	{
+		ListBox->AddSlot()
+		       .Padding(0.f, 6.f)
+		       .AutoHeight()
+		[
+			SNew(STextBlock)
+			.Text(BulletPoint)
+		];
+	}
 }

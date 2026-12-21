@@ -49,7 +49,9 @@ public:
 
 private:
 	TSharedRef<ITableRow> OnGenerateRow(FName InItem, const TSharedRef<STableViewBase>& OwnerTable);
-
+	
+	EVisibility OnVisibilityChanged_ModeLegend() const;
+	
 	FReply OnButtonClicked_AddItem();
 	FReply OnButtonClicked_RemoveItem();
 
