@@ -207,6 +207,7 @@ void UActorInventoryComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
 		LoadoutHandle->CancelHandle();
 	}
 
+	OnNewActorStateBoundHandles.Reset();
 	QueueingMechanism.Reset();
 	ItemHandleSystem.Reset();
 	LoadoutHandle.Reset();
@@ -857,7 +858,7 @@ void UActorInventoryComponent::OnItemActorClassRetrieved(const UClass* NewActorC
 	const auto OnNewActorStatBound = IAVVMDoesActorSupportStateBinding::FOnNewActorStateBoundDelegate::FDelegate::CreateUObject(this, &UActorInventoryComponent::OnNewActorStateBound, TWeakObjectPtr(NewItemObject));
 
 	auto StateBinding = TScriptInterface<IAVVMDoesActorSupportStateBinding>(ItemActor);
-	OnNewActorStateBoundHandle = StateBinding->OnNewActorStateBoundDelegate_Add(OnNewActorStatBound);
+	OnNewActorStateBoundHandles.Add(ItemActor, StateBinding->OnNewActorStateBoundDelegate_Add(OnNewActorStatBound));
 
 	// @gdemers we may have already call the state bound delegate, and finished spawning our ItemActor.
 	if (ItemActor->HasActorBegunPlay())

@@ -216,7 +216,7 @@ protected:
 	TMap<uint32, TSharedPtr<FStreamableHandle>> ItemHandleSystem{};
 	TSharedPtr<FItemSpawnerQueuingMechanism> QueueingMechanism = nullptr;
 	TSharedPtr<FStreamableHandle> LoadoutHandle = nullptr;
-	FDelegateHandle OnNewActorStateBoundHandle{};
+	TMap<TWeakObjectPtr<const AActor>, FDelegateHandle> OnNewActorStateBoundHandles{};
 
 private:
 	void SetupItemObjects(const TArray<UObject*>& NewResources);
