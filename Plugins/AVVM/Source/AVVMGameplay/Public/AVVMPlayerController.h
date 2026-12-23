@@ -46,6 +46,13 @@ public:
 	virtual void ReceivedPlayer() override;
 	virtual void AddCheats(bool bForce = false) override;
 
+	// @gdemers realign player control rotation post server teleport.
+	UFUNCTION(Client, Reliable)
+	void Client_AlignAfterTeleport(const FVector& ServerLocation,
+	                               const FRotator& ServerRotator,
+	                               const FVector& ServerVelocity,
+	                               const bool bResetCamera);
+
 protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly)
 	TObjectPtr<UAVVMAbilityInputComponent> AbilityInputComponent = nullptr;

@@ -26,6 +26,7 @@
 
 #include "AVVMGameplayUtils.generated.h"
 
+class AController;
 class UGameplayEffect;
 
 /**
@@ -50,4 +51,10 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category="AVVM|Utils")
 	static int32 GetGameplayEffectUniqueIdentifierByRegistryId(const FDataRegistryId& GameplayEffectIdentifierId);
+
+	UFUNCTION(BlueprintCallable, Category="AVVM|Utils")
+	static void ServerTeleportPawnLocationAndRotation(AController* Controller,
+	                                                  const FVector& NewLocation,
+	                                                  const FRotator& NewRotator,
+	                                                  const FVector& NewVelocity);
 };

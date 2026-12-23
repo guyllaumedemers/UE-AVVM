@@ -21,8 +21,11 @@
 
 #include "AVVMGameState.h"
 #include "AVVMReplicatedTagComponent.h"
+#include "TimerManager.h"
 #include "Ability/AVVMAbilityInputComponent.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/CheatManagerDefines.h"
+#include "GameFramework/PawnMovementComponent.h"
 #include "GameFramework/PlayerState.h"
 #include "Inputs/AVVMGameFrameworkInputMappingContextManager.h"
 #include "Kismet/GameplayStatics.h"
@@ -93,4 +96,46 @@ void AAVVMPlayerController::AddCheats(bool bForce)
 	{
 		Super::AddCheats(bForce);
 	}
+}
+
+void AAVVMPlayerController::Client_AlignAfterTeleport_Implementation(const FVector& ServerLocation,
+                                                                     const FRotator& ServerRotator,
+                                                                     const FVector& ServerVelocity,
+                                                                     const bool bResetCamera)
+{
+	APawn* NewPawn = GetPawn();
+	if (!IsValid(NewPawn))
+	{
+		return;
+	}
+
+	// @gdemers bypass client RPC since we are RPCing, and teleport the player toward our new location/orientation.
+	SetControlRotation(ServerRotator);
+	if (bResetCamera && IsValid(PlayerCameraManager))
+	{
+		PlayerCameraManager->SetGameCameraCutThisFrame();
+	}
+
+	auto* CMC = Cast<UCharacterMovementComponent>(NewPawn->GetMovementComponent());
+	if (!IsValid(CMC))
+	{
+		return;
+	}
+
+	CMC->StopMovementImmediately();
+	CMC->bOrientRotationToMovement = false;
+	CMC->bJustTeleported = true;
+
+	NewPawn->TeleportTo(ServerLocation, ServerRotator, false, true);
+
+	CMC->Velocity = ServerVelocity;
+	CMC->UpdateComponentVelocity();
+
+	GetWorldTimerManager().SetTimerForNextTick([WeakCMC = TWeakObjectPtr(CMC)]()
+	{
+		if (WeakCMC.IsValid())
+		{
+			WeakCMC->bOrientRotationToMovement = true;
+		}
+	});
 }

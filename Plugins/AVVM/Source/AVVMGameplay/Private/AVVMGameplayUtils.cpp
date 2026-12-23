@@ -20,12 +20,15 @@
 #include "AVVMGameplayUtils.h"
 
 #include "AVVMGameplaySettings.h"
+#include "AVVMPlayerController.h"
 #include "DataRegistrySubsystem.h"
 #include "GameplayEffect.h"
 #include "Data/AVVMActorIdentifierTableRow.h"
 #include "Data/AVVMGameplayEffectIdentifierDataTableRow.h"
 #include "Engine/NetConnection.h"
 #include "GameFramework/Actor.h"
+#include "GameFramework/Pawn.h"
+#include "GameFramework/PawnMovementComponent.h"
 #include "Kismet/GameplayStatics.h"
 
 int32 UAVVMGameplayUtils::GetActorUniqueIdentifierByActor(const AActor* Actor)
@@ -113,5 +116,41 @@ int32 UAVVMGameplayUtils::GetGameplayEffectUniqueIdentifierByRegistryId(const FD
 	else
 	{
 		return INDEX_NONE;
+	}
+}
+
+void UAVVMGameplayUtils::ServerTeleportPawnLocationAndRotation(AController* Controller,
+                                                               const FVector& NewLocation,
+                                                               const FRotator& NewRotator,
+                                                               const FVector& NewVelocity)
+{
+	if (!IsValid(Controller) || !Controller->HasAuthority())
+	{
+		return;
+	}
+
+	APawn* Pawn = Controller->GetPawn();
+	if (!IsValid(Pawn))
+	{
+		return;
+	}
+
+	// @gdemers for instant response on server (for aim logic, etc...)
+	Controller->SetControlRotation(NewRotator);
+
+	auto* CMC = Pawn->GetMovementComponent();
+	if (IsValid(CMC))
+	{
+		CMC->StopMovementImmediately();
+		CMC->Velocity = NewVelocity;
+		CMC->UpdateComponentVelocity();
+	}
+	
+	Pawn->TeleportTo(NewLocation, NewRotator, false, true);
+
+	auto* PC = Cast<AAVVMPlayerController>(Controller);
+	if (IsValid(PC))
+	{
+		PC->Client_AlignAfterTeleport(NewLocation, NewRotator, NewVelocity, true);
 	}
 }
