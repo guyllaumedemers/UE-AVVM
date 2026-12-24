@@ -101,6 +101,7 @@ ATriggeringActor::ATriggeringActor(const FObjectInitializer& ObjectInitializer)
 	PrimaryActorTick.bAllowTickBatching = false;
 	PrimaryActorTick.bAllowTickOnDedicatedServer = false;
 	SetReplicateMovement(true);
+	bNetUseOwnerRelevancy = true;
 	bReplicates = true;
 }
 
