@@ -109,7 +109,6 @@ void AAVVMPlayerController::Client_AlignAfterTeleport_Implementation(const FVect
 		return;
 	}
 
-	// @gdemers bypass client RPC since we are RPCing, and teleport the player toward our new location/orientation.
 	SetControlRotation(ServerRotator);
 	if (bResetCamera && IsValid(PlayerCameraManager))
 	{

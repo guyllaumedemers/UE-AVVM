@@ -216,7 +216,7 @@ void AAVVMCharacter::OnPlayerStateChanged(APlayerState* NewPlayerState, APlayerS
 {
 	Super::OnPlayerStateChanged(NewPlayerState, OldPlayerState);
 
-	if (HasAuthority())
+	if (HasAuthority() && (NewPlayerState != OldPlayerState))
 	{
 		// @gdemers Allow for deferred access of the PlayerState ASC, and support for initialization of resources.
 		BP_PostPlayerStateSet();
