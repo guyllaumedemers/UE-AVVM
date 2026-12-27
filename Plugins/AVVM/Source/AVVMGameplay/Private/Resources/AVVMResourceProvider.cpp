@@ -20,6 +20,7 @@
 #include "Resources/AVVMResourceProvider.h"
 
 #include "Ability/AVVMAbilityDefinitionDataAsset.h"
+#include "Data/AVVMActorClassSpawnerImpl.h"
 #include "Resources/AVVMResourceHandlingImpl.h"
 
 TArray<FDataRegistryId> UAVVMResourceHandlingBlueprintFunctionLibrary::CheckResources(TSubclassOf<UAVVMResourceHandlingImpl> ResourceHandlingImplClass,
@@ -41,5 +42,27 @@ TArray<FDataRegistryId> UAVVMResourceHandlingBlueprintFunctionLibrary::CheckReso
 	else
 	{
 		return ResourceHandlingImpl->ProcessResources(ActorComponent, Resources);
+	}
+}
+
+bool UAVVMResourceHandlingBlueprintFunctionLibrary::CheckActorClass(TSubclassOf<UAVVMActorClassSpawnerImpl> ActorClassSpawnerImplClass,
+                                                                    AActor* NewOuter,
+                                                                    const TArray<UObject*>& Resources)
+{
+	if (!ensureAlwaysMsgf(IsValid(ActorClassSpawnerImplClass),
+	                      TEXT("UAVVMResourceHandlingBlueprintFunctionLibrary::CheckResources missing valid TSubclassOf<UActorClassSpawnerImpl> !")))
+	{
+		return false;
+	}
+
+	const auto* ActorClassSpawnerImpl = ActorClassSpawnerImplClass->GetDefaultObject<UAVVMActorClassSpawnerImpl>();
+	if (!ensureAlwaysMsgf(IsValid(ActorClassSpawnerImpl),
+	                      TEXT("UAVVMResourceHandlingBlueprintFunctionLibrary::CheckResources CDO cannot be reached!")))
+	{
+		return false;
+	}
+	else
+	{
+		return ActorClassSpawnerImpl->ProcessResources(NewOuter, Resources);
 	}
 }

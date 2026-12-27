@@ -159,31 +159,24 @@ void UAVVMResourceManagerComponent::BeginPlay()
 	UAVVMAutomatedTestResourceValidationManager::Static_RegisterComponent(GetWorld(), this);
 #endif
 
-	QueueingMechanism = MakeShared<FResourceQueueingMechanism>();
+	QueueingMechanism = GetSetQueuingMechanism();
+	OwningOuter = GetSetOwningOuter();
 
-	const auto* Outer = GetTypedOuter<AActor>();
-	if (!ensureAlwaysMsgf(IsValid(Outer), TEXT("Missing Outer.")))
-	{
-		return;
-	}
-
-	OwningOuter = Outer;
-	
 	TRACE_COUNTER_INCREMENT(UAVVMResourceManagerComponent_InstanceCounter);
 	LLM_SCOPE_BYTAG(AVVMTag);
 	AVVM_LOGGER_LOG(LogGameplay,
-	                Outer,
-	                Outer,
+	                OwningOuter.Get(),
+	                OwningOuter.Get(),
 	                TEXT("Adding %s."),
 	                *GetNameSafe(UAVVMResourceManagerComponent::StaticClass()));
 
 #if WITH_SERVER_CODE
-	if (!bShouldAsyncLoadOnBeginPlay || !Outer->HasAuthority())
+	if (!bShouldAsyncLoadOnBeginPlay || !OwningOuter.IsValid() || !OwningOuter->HasAuthority())
 	{
 		return;
 	}
 
-	const TArray<FDataRegistryId> ResourceIds = IAVVMResourceProvider::Execute_GetResourceDefinitionRegistryIds(Outer);
+	const TArray<FDataRegistryId> ResourceIds = IAVVMResourceProvider::Execute_GetResourceDefinitionRegistryIds(OwningOuter.Get());
 	for (const auto& ResourceId : ResourceIds)
 	{
 		RequestAsyncLoading(ResourceId, FOnResourceAsyncLoadingComplete{});
@@ -198,19 +191,18 @@ void UAVVMResourceManagerComponent::EndPlay(const EEndPlayReason::Type EndPlayRe
 #if WITH_AUTOMATION_TESTS
 	UAVVMAutomatedTestResourceValidationManager::Static_UnregisterComponent(GetWorld(), this);
 #endif
-	
+
 	QueueingMechanism.Reset();
 
-	const AActor* Outer = OwningOuter.Get();
-	if (!ensureAlwaysMsgf(IsValid(Outer), TEXT("Missing Outer.")))
+	if (!ensureAlwaysMsgf(OwningOuter.IsValid(), TEXT("Missing Outer.")))
 	{
 		return;
 	}
 
 	LLM_SCOPE_BYTAG(AVVMTag);
 	AVVM_LOGGER_LOG(LogGameplay,
-	                Outer,
-	                Outer,
+	                OwningOuter.Get(),
+	                OwningOuter.Get(),
 	                TEXT("Removing %s."),
 	                *GetNameSafe(UAVVMResourceManagerComponent::StaticClass()));
 
@@ -245,7 +237,8 @@ void UAVVMResourceManagerComponent::RequestAsyncLoading(const FDataRegistryId& N
 void UAVVMResourceManagerComponent::OnRegistryIdAcquired(const FDataRegistryAcquireResult& Result,
                                                          FOnResourceAsyncLoadingComplete OnRequestCompleteCallback)
 {
-	const AActor* Outer = OwningOuter.Get();
+	// @gdemers may be called from within ConstructionScript, and have skipped OnBeginPlay.
+	const AActor* Outer = GetSetOwningOuter();
 	if (!ensureAlwaysMsgf(IsValid(Outer), TEXT("Invalid Outer!")))
 	{
 		OnRequestCompleteCallback.ExecuteIfBound();
@@ -265,7 +258,9 @@ void UAVVMResourceManagerComponent::OnRegistryIdAcquired(const FDataRegistryAcqu
 		return;
 	}
 
-	if (!ensureAlwaysMsgf(QueueingMechanism.IsValid(), TEXT("QueueingMechanism invalid!")))
+	// @gdemers may be called from within ConstructionScript, and have skipped OnBeginPlay.
+	TSharedPtr<FResourceQueueingMechanism> NewQueueingMechanism = GetSetQueuingMechanism();
+	if (!ensureAlwaysMsgf(NewQueueingMechanism.IsValid(), TEXT("QueueingMechanism invalid!")))
 	{
 		OnRequestCompleteCallback.ExecuteIfBound();
 		return;
@@ -318,12 +313,12 @@ void UAVVMResourceManagerComponent::OnRegistryIdAcquired(const FDataRegistryAcqu
 	const auto NewRequest = FOnAsyncLoadingRequestDeferred::CreateWeakLambda(this,
 	                                                                         RequestSoftObjectsAsync,
 	                                                                         this,
-	                                                                         QueueingMechanism,
+	                                                                         NewQueueingMechanism,
 	                                                                         DataTableRow->GetResourcesPaths(),
 	                                                                         Result.ItemId,
 	                                                                         OnRequestCompleteCallback);
 
-	const bool bHasPendingRequest = QueueingMechanism->PushDeferredRequest(NewRequest);
+	const bool bHasPendingRequest = NewQueueingMechanism->PushDeferredRequest(NewRequest);
 	if (bHasPendingRequest)
 	{
 		AVVM_LOGGER_LOG(LogGameplay,
@@ -391,4 +386,30 @@ bool UAVVMResourceManagerComponent::OnProcessAdditionalResources(const TArray<FD
 	}
 
 	return false;
+}
+
+const AActor* UAVVMResourceManagerComponent::GetSetOwningOuter()
+{
+	if (OwningOuter.IsValid())
+	{
+		return OwningOuter.Get();
+	}
+	else
+	{
+		OwningOuter = GetTypedOuter<AActor>();
+		return OwningOuter.Get();
+	}
+}
+
+TSharedPtr<UAVVMResourceManagerComponent::FResourceQueueingMechanism> UAVVMResourceManagerComponent::GetSetQueuingMechanism()
+{
+	if (QueueingMechanism.IsValid())
+	{
+		return QueueingMechanism;
+	}
+	else
+	{
+		QueueingMechanism = MakeShared<FResourceQueueingMechanism>();
+		return QueueingMechanism;
+	}
 }

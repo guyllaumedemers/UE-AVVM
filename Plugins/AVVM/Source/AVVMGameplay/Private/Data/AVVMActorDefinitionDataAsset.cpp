@@ -52,6 +52,18 @@ EDataValidationResult UAVVMActorDefinitionDataAsset::IsDataValid(class FDataVali
 		Context.AddError(NSLOCTEXT("UAVVMActorDefinitionDataAsset", "", "ActorAttributeSet invalid!"));
 	}
 
+	if (bDoesSupportStaticMeshOverride && OverrideStaticMesh.IsNull())
+	{
+		Result = EDataValidationResult::Invalid;
+		Context.AddError(NSLOCTEXT("UAVVMActorDefinitionDataAsset", "", "OverrideStaticMesh invalid!"));
+	}
+
+	if (bDoesSupportSkeletalMeshOverride && OverrideSkeletalMesh.IsNull())
+	{
+		Result = EDataValidationResult::Invalid;
+		Context.AddError(NSLOCTEXT("UAVVMActorDefinitionDataAsset", "", "OverrideSkeletalMesh invalid!"));
+	}
+
 	return Result;
 }
 #endif
@@ -81,6 +93,16 @@ const FSoftObjectPath& UAVVMActorDefinitionDataAsset::GetActorClassSoftObjectPat
 const FSoftObjectPath& UAVVMActorDefinitionDataAsset::GetActorAttributeSetClassSoftObjectPath() const
 {
 	return bDoesSupportAttributeSet ? ActorAttributeSet.ToSoftObjectPath() : NSAVVMGlobals::EmptySOPath;
+}
+
+const FSoftObjectPath& UAVVMActorDefinitionDataAsset::GetOverrideSkeletalMeshSoftObjectPath() const
+{
+	return OverrideSkeletalMesh.ToSoftObjectPath();
+}
+
+const FSoftObjectPath& UAVVMActorDefinitionDataAsset::GetOverrideStaticMeshSoftObjectPath() const
+{
+	return OverrideStaticMesh.ToSoftObjectPath();
 }
 
 #if WITH_EDITOR

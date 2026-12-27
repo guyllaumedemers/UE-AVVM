@@ -53,6 +53,32 @@ class AVVMGAMEPLAY_API UAVVMResourceManagerComponent : public UActorComponent
 
 	DECLARE_DELEGATE(FOnAsyncLoadingRequestDeferred);
 
+	struct FResourceQueueingMechanism
+	{
+		FResourceQueueingMechanism() = default;
+		FResourceQueueingMechanism(const FResourceQueueingMechanism&) = default;
+		FResourceQueueingMechanism(FResourceQueueingMechanism&&) noexcept = default;
+		FResourceQueueingMechanism& operator=(const FResourceQueueingMechanism&) = default;
+		FResourceQueueingMechanism& operator=(FResourceQueueingMechanism&&) noexcept = default;
+		~FResourceQueueingMechanism();
+
+		bool PushDeferredRequest(const UAVVMResourceManagerComponent::FOnAsyncLoadingRequestDeferred& NewRequest) &;
+		bool TryExecuteNextRequest() &;
+		void SetCompletionCallback(const FOnResourceAsyncLoadingComplete& NewRequestExternalCallback) &;
+		void PushStreamableHandle(TSharedPtr<FStreamableHandle> NewStreamableHandle) &;
+		void GetLoadedAssets(TArray<UObject*>& OutStreamableAssets) const &;
+		void ModifyStreamableHandle() &;
+		const FOnResourceAsyncLoadingComplete& GetCompletionDelegate() const &;
+
+	protected:
+		bool HasUnfinishedStreamableHandle() const;
+		bool HasPendingRequest() const;
+
+		TArray<TPair<TSharedPtr<FStreamableHandle>, bool/*IsDoneStreaming*/>> StreamableHandles{};
+		TQueue<UAVVMResourceManagerComponent::FOnAsyncLoadingRequestDeferred> PendingRequests{};
+		FOnResourceAsyncLoadingComplete CompletionDelegate{};
+	};
+
 public:
 	UAVVMResourceManagerComponent(const FObjectInitializer& ObjectInitializer);
 	virtual void BeginPlay() override;
@@ -72,37 +98,14 @@ protected:
 	UFUNCTION()
 	bool OnProcessAdditionalResources(const TArray<FDataRegistryId>& PendingRegistryIds);
 
+	const AActor* GetSetOwningOuter();
+	TSharedPtr<FResourceQueueingMechanism> GetSetQueuingMechanism();
+
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Designers")
 	bool bShouldAsyncLoadOnBeginPlay{false};
 
 	UPROPERTY(Transient, BlueprintReadOnly)
 	TWeakObjectPtr<const AActor> OwningOuter = nullptr;
-
-	struct FResourceQueueingMechanism
-	{
-		FResourceQueueingMechanism() = default;
-		FResourceQueueingMechanism(const FResourceQueueingMechanism&) = default;
-		FResourceQueueingMechanism(FResourceQueueingMechanism&&) noexcept = default;
-		FResourceQueueingMechanism& operator=(const FResourceQueueingMechanism&) = default;
-		FResourceQueueingMechanism& operator=(FResourceQueueingMechanism&&) noexcept = default;
-		~FResourceQueueingMechanism();
-		
-		bool PushDeferredRequest(const UAVVMResourceManagerComponent::FOnAsyncLoadingRequestDeferred& NewRequest) &;
-		bool TryExecuteNextRequest() &;
-		void SetCompletionCallback(const FOnResourceAsyncLoadingComplete& NewRequestExternalCallback) &;
-		void PushStreamableHandle(TSharedPtr<FStreamableHandle> NewStreamableHandle) &;
-		void GetLoadedAssets(TArray<UObject*>& OutStreamableAssets) const &;
-		void ModifyStreamableHandle() &;
-		const FOnResourceAsyncLoadingComplete& GetCompletionDelegate() const &;
-
-	protected:
-		bool HasUnfinishedStreamableHandle() const;
-		bool HasPendingRequest() const;
-
-		TArray<TPair<TSharedPtr<FStreamableHandle>, bool/*IsDoneStreaming*/>> StreamableHandles{};
-		TQueue<UAVVMResourceManagerComponent::FOnAsyncLoadingRequestDeferred> PendingRequests{};
-		FOnResourceAsyncLoadingComplete CompletionDelegate{};
-	};
 
 	TSharedPtr<FResourceQueueingMechanism> QueueingMechanism = nullptr;
 };

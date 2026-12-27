@@ -19,17 +19,21 @@
 //SOFTWARE.
 #include "PickupActor.h"
 
+#include "AVVMGameplayUtils.h"
 #include "ItemObject.h"
 #include "Net/UnrealNetwork.h"
 #include "Net/Core/PushModel/PushModel.h"
+#include "Resources/AVVMResourceManagerComponent.h"
 
 APickupActor::APickupActor(const FObjectInitializer& ObjectInitializer)
 	: Super(ObjectInitializer)
 {
-	PrimaryActorTick.bCanEverTick = true;
+	ResourceManagerComponent = ObjectInitializer.CreateDefaultSubobject<UAVVMResourceManagerComponent>(this, TEXT("ResourceManagerComponent"));
+
+	PrimaryActorTick.bCanEverTick = false;
 	PrimaryActorTick.bStartWithTickEnabled = false;
-	PrimaryActorTick.bAllowTickBatching = true;
-	PrimaryActorTick.bAllowTickOnDedicatedServer = true;
+	PrimaryActorTick.bAllowTickBatching = false;
+	PrimaryActorTick.bAllowTickOnDedicatedServer = false;
 	SetReplicateMovement(true);
 	bReplicates = true;
 }
@@ -65,4 +69,9 @@ void APickupActor::Setup(UItemObject* NewItemObject)
 
 	MARK_PROPERTY_DIRTY_FROM_NAME(APickupActor, ItemObject, this);
 	ItemObject = NewItemObject;
+}
+
+UAVVMResourceManagerComponent* APickupActor::GetResourceManagerComponent_Implementation() const
+{
+	return ResourceManagerComponent;
 }

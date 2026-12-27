@@ -81,4 +81,9 @@ public:
 	static TArray<FDataRegistryId> CheckResources(TSubclassOf<UAVVMResourceHandlingImpl> ResourceHandlingImplClass,
 	                                              UActorComponent* ActorComponent,
 	                                              const TArray<UObject*>& Resources);
+
+	UFUNCTION(BlueprintCallable, Category="AVVM|Utils")
+	static bool CheckActorClass(TSubclassOf<UAVVMActorClassSpawnerImpl> ActorClassSpawnerImplClass,
+	                            AActor* NewOuter,
+	                            const TArray<UObject*>& Resources);
 };

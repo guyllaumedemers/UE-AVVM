@@ -22,9 +22,11 @@
 #include "CoreMinimal.h"
 
 #include "GameFramework/Actor.h"
+#include "Resources/AVVMResourceProvider.h"
 
 #include "PickupActor.generated.h"
 
+class UAVVMResourceManagerComponent;
 class UItemObject;
 
 /**
@@ -34,7 +36,8 @@ class UItemObject;
  *	Note : Pickup actor generated from drop action may simulate physics, or display visuals on client.
  */
 UCLASS()
-class INVENTORYSAMPLE_API APickupActor final : public AActor
+class INVENTORYSAMPLE_API APickupActor final : public AActor,
+                                               public IAVVMResourceProvider
 {
 	GENERATED_BODY()
 
@@ -45,7 +48,13 @@ public:
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 	void Setup(UItemObject* NewItemObject);
 
+	// IAVVMResourceProvider
+	virtual UAVVMResourceManagerComponent* GetResourceManagerComponent_Implementation() const override;
+
 protected:
+	UPROPERTY(Transient, VisibleAnywhere, BlueprintReadOnly)
+	TObjectPtr<UAVVMResourceManagerComponent> ResourceManagerComponent{nullptr};
+
 	UPROPERTY(Transient, BlueprintReadOnly, Replicated)
 	TObjectPtr<UItemObject> ItemObject = nullptr;
 };

@@ -32,6 +32,8 @@
 #include "AVVMActorDefinitionDataAsset.generated.h"
 
 class UAttributeSet;
+class USkeletalMesh;
+class UStaticMesh;
 
 /**
  *	Class description:
@@ -51,13 +53,27 @@ public:
 	TArray<FDataRegistryId> GetAbilityRegistryIds() const;
 	const FSoftObjectPath& GetActorClassSoftObjectPath() const;
 	const FSoftObjectPath& GetActorAttributeSetClassSoftObjectPath() const;
+	const FSoftObjectPath& GetOverrideSkeletalMeshSoftObjectPath() const;
+	const FSoftObjectPath& GetOverrideStaticMeshSoftObjectPath() const;
 
 protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Designers", meta=(InlineEditConditionToggle))
 	bool bDoesSupportActorOverride{false};
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Designers", meta=(EditCondition="bDoesSupportActorOverride"))
-	TSoftClassPtr<AActor> OverrideActorClass = nullptr;
+	TSoftClassPtr<AActor> OverrideActorClass{nullptr};
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Designers", meta=(InlineEditConditionToggle))
+	bool bDoesSupportStaticMeshOverride{false};
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Designers", meta=(EditCondition="bDoesSupportStaticMeshOverride"))
+	TSoftObjectPtr<UStaticMesh> OverrideStaticMesh{nullptr};
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Designers", meta=(InlineEditConditionToggle))
+	bool bDoesSupportSkeletalMeshOverride{false};
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Designers", meta=(EditCondition="bDoesSupportSkeletalMeshOverride"))
+	TSoftObjectPtr<USkeletalMesh> OverrideSkeletalMesh{nullptr};
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Designers", meta=(InlineEditConditionToggle))
 	bool bDoesSupportPassiveAbilities{true};
@@ -70,12 +86,12 @@ protected:
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Designers", meta=(EditCondition="bDoesSupportActiveAbilities", ItemStruct="AVVMAbilityGroupDefinitionDataTableRow"))
 	TArray<FDataRegistryId> ActiveAbilityGroupIds{};
-	
+
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Designers", meta=(InlineEditConditionToggle))
 	bool bDoesSupportAttributeSet{false};
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Designers", meta=(EditCondition="bDoesSupportAttributeSet"))
-	TSoftClassPtr<UAttributeSet> ActorAttributeSet = nullptr;
+	TSoftClassPtr<UAttributeSet> ActorAttributeSet{nullptr};
 };
 
 /**
