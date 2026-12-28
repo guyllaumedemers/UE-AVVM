@@ -76,12 +76,10 @@ protected:
 	bool SetGameActor(const UClass* ActorClass, const FTransform& RelativeTransform);
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Designers", meta=(ItemStruct="AVVMActorDefinitionDataTableRow"))
-	FDataRegistryId RegistryId{};
+	FDataRegistryId RegistryId_PickupActor{};
 
-#if WITH_EDITORONLY_DATA
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Designers", meta=(ItemStruct="AVVMActorDefinitionDataTableRow"))
-	FDataRegistryId PreviewRegistryId{};
-#endif
+	FDataRegistryId RegistryId_PreviewItemActor{};
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Designers")
 	FTransform RelativeTransform_SpawnedActor{FTransform::Identity};

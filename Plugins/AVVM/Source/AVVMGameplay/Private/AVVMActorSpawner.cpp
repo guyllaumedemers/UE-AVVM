@@ -25,6 +25,7 @@
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #endif
+#include "AVVMDoesActorSupportRegistryIdPermutation.h"
 #include "Engine/AssetManager.h"
 #include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
@@ -80,6 +81,11 @@ void AAVVMActorSpawner::OnConstruction(const FTransform& Transform)
 		}
 	};
 
+	if (!HasAuthority())
+	{
+		return;
+	}
+
 	const auto* RegistrySubsystem = UDataRegistrySubsystem::Get();
 	if (!IsValid(RegistrySubsystem) || !RegistrySubsystem->AreRegistriesInitialized())
 	{
@@ -97,8 +103,11 @@ void AAVVMActorSpawner::OnConstruction(const FTransform& Transform)
 void AAVVMActorSpawner::BeginPlay()
 {
 	Super::BeginPlay();
-	
-	OnConstruction(GetTransform());
+
+	if (HasAuthority())
+	{
+		OnConstruction(GetTransform());
+	}
 
 #if WITH_EDITORONLY_DATA
 	if (IsValid(Preview_SkeletalMeshComponent))
@@ -196,12 +205,12 @@ const FDataRegistryId& AAVVMActorSpawner::GetOnConstructionRegistryId() const
 	// @gdemers order matters here!
 	if (World->IsGameWorld() || World->IsPlayInEditor())
 	{
-		return RegistryId;
+		return RegistryId_PickupActor;
 	}
 #if WITH_EDITORONLY_DATA
 	else if (World->IsEditorWorld())
 	{
-		return PreviewRegistryId;
+		return RegistryId_PreviewItemActor;
 	}
 #endif
 	else
@@ -252,10 +261,23 @@ bool AAVVMActorSpawner::SetGameActor(const UClass* ActorClass, const FTransform&
 	}
 
 	auto* SpawnedActor = World->SpawnActor<AActor>(const_cast<UClass*>(ActorClass), GetActorLocation() + RelativeTransform.GetLocation(), GetActorRotation() + RelativeTransform.Rotator());
-	if (IsValid(SpawnedActor))
+	if (!IsValid(SpawnedActor) ||
+		!ensureAlwaysMsgf(SpawnedActor->Implements<UAVVMResourceProvider>(), TEXT("Failed to implement the required interface.")) ||
+		!ensureAlwaysMsgf(SpawnedActor->Implements<UAVVMDoesActorSupportRegistryIdPermutation>(), TEXT("Failed to implement the required interface.")))
 	{
-		SpawnedActor->AttachToActor(this, FAttachmentTransformRules::KeepWorldTransform);
-		SpawnedActors.Add(SpawnedActor);
+		return false;
+	}
+
+	SpawnedActor->AttachToActor(this, FAttachmentTransformRules::KeepWorldTransform);
+	SpawnedActors.Add(SpawnedActor);
+
+	// @gdemers load the actual item using the pickup actor resource component, and instanced
+	// the registry id permutation for the required object.
+	auto* NewResourceManagerComponent = IAVVMResourceProvider::Execute_GetResourceManagerComponent(SpawnedActor);
+	if (IsValid(NewResourceManagerComponent))
+	{
+		const FDataRegistryId NewRegistryId = IAVVMDoesActorSupportRegistryIdPermutation::Execute_GetRegistryIdPermutation(SpawnedActor, RegistryId_PreviewItemActor);
+		NewResourceManagerComponent->RequestAsyncLoading(NewRegistryId, {});
 	}
 
 	return true;

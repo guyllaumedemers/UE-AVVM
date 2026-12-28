@@ -735,8 +735,9 @@ void UActorInventoryComponent::TrySpawnEquipItem(const AActor* Outer)
 	FGameplayTagContainer ActorSpawnConditions;
 	ActorSpawnConditions.AddTag(TAG_INVENTORYSAMPLE_ITEM_VISIBILITY_ONLY_WHEN_ACTIVE);
 	ActorSpawnConditions.AddTag(TAG_INVENTORYSAMPLE_ITEM_VISIBILITY_ALWAYS_VISIBLE);
-
-	if (NewItem->DoesBehaviourHasPartialMatch(ActorSpawnConditions))
+	
+	const bool bShouldProviderEnforceVisibility = IInventoryProvider::Execute_ShouldProviderEnforceVisibility(Outer);
+	if (bShouldProviderEnforceVisibility || NewItem->DoesBehaviourHasPartialMatch(ActorSpawnConditions))
 	{
 		// @gdemers update runtime state for the item to spawn. This imply that any action executed by an external system
 		// on an UItemObject while its counter-part actor is spawning will not proceed, and should be deferred.

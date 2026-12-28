@@ -21,11 +21,14 @@
 
 #include "CoreMinimal.h"
 
+#include "AVVMDoesActorSupportRegistryIdPermutation.h"
+#include "InventoryProvider.h"
 #include "GameFramework/Actor.h"
 #include "Resources/AVVMResourceProvider.h"
 
 #include "PickupActor.generated.h"
 
+class UActorInventoryComponent;
 class UAVVMResourceManagerComponent;
 class UItemObject;
 
@@ -37,7 +40,9 @@ class UItemObject;
  */
 UCLASS()
 class INVENTORYSAMPLE_API APickupActor final : public AActor,
-                                               public IAVVMResourceProvider
+                                               public IAVVMDoesActorSupportRegistryIdPermutation,
+                                               public IAVVMResourceProvider,
+                                               public IInventoryProvider
 {
 	GENERATED_BODY()
 
@@ -47,14 +52,28 @@ public:
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 	void Setup(UItemObject* NewItemObject);
+	
+	// IAVVMDoesActorSupportRegistryIdPermutation
+	virtual FDataRegistryId GetRegistryIdPermutation_Implementation(const FDataRegistryId& RegistryId) const override;
 
 	// IAVVMResourceProvider
 	virtual UAVVMResourceManagerComponent* GetResourceManagerComponent_Implementation() const override;
+	
+	// IInventoryProvider
+	virtual EItemSrcType GetItemSrcType_Implementation() const override;
+	virtual bool DoesSupportSpawnOnLoad_Implementation() const override;
+	virtual bool IsItemEquipped_Implementation(const UItemObject* NewItem) const override;
+	virtual bool ShouldProviderEnforceVisibility_Implementation() const override;
 
 protected:
 	UPROPERTY(Transient, VisibleAnywhere, BlueprintReadOnly)
 	TObjectPtr<UAVVMResourceManagerComponent> ResourceManagerComponent{nullptr};
 
+	UPROPERTY(Transient, VisibleAnywhere, BlueprintReadOnly)
+	TObjectPtr<UActorInventoryComponent> InventoryComponent{nullptr};
+
+	// TODO @gdemers we may want to drive the cached object purely via the inventory component, and prevent
+	// replicating twice the same ptr.
 	UPROPERTY(Transient, BlueprintReadOnly, Replicated)
 	TObjectPtr<UItemObject> ItemObject = nullptr;
 };

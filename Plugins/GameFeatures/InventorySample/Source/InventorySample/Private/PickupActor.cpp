@@ -19,7 +19,9 @@
 //SOFTWARE.
 #include "PickupActor.h"
 
+#include "ActorInventoryComponent.h"
 #include "AVVMGameplayUtils.h"
+#include "InventorySettings.h"
 #include "ItemObject.h"
 #include "Net/UnrealNetwork.h"
 #include "Net/Core/PushModel/PushModel.h"
@@ -29,6 +31,7 @@ APickupActor::APickupActor(const FObjectInitializer& ObjectInitializer)
 	: Super(ObjectInitializer)
 {
 	ResourceManagerComponent = ObjectInitializer.CreateDefaultSubobject<UAVVMResourceManagerComponent>(this, TEXT("ResourceManagerComponent"));
+	InventoryComponent = ObjectInitializer.CreateDefaultSubobject<UActorInventoryComponent>(this, TEXT("InventoryComponent"));
 
 	PrimaryActorTick.bCanEverTick = false;
 	PrimaryActorTick.bStartWithTickEnabled = false;
@@ -71,7 +74,33 @@ void APickupActor::Setup(UItemObject* NewItemObject)
 	ItemObject = NewItemObject;
 }
 
+FDataRegistryId APickupActor::GetRegistryIdPermutation_Implementation(const FDataRegistryId& RegistryId) const
+{
+	FString ModifiedString = RegistryId.ItemName.ToString().Replace(TEXT("ItemActor"), TEXT("ItemObject"));
+	return FDataRegistryId{UInventorySettings::GetItemRegistryType(), FName(MoveTemp(ModifiedString))};
+}
+
 UAVVMResourceManagerComponent* APickupActor::GetResourceManagerComponent_Implementation() const
 {
 	return ResourceManagerComponent;
+}
+
+EItemSrcType APickupActor::GetItemSrcType_Implementation() const
+{
+	return EItemSrcType::Static;
+}
+
+bool APickupActor::DoesSupportSpawnOnLoad_Implementation() const
+{
+	return true;
+}
+
+bool APickupActor::IsItemEquipped_Implementation(const UItemObject* NewItem) const
+{
+	return true;
+}
+
+bool APickupActor::ShouldProviderEnforceVisibility_Implementation() const
+{
+	return true;
 }

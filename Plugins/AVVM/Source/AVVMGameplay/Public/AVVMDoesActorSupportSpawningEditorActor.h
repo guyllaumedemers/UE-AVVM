@@ -31,8 +31,8 @@
  *	UAVVMDoesActorSupportSpawningEditorActor is an interface class to be implemented by an Actor type that requires Spawning an Editor Preview/& instance of a different Actor Class at Editor/& Runtime Time.
  *	This is mostly used to allow item spawning, or statically placed actor in world using RegistryId referenced on the implementing class.
  */
-UINTERFACE()
-class UAVVMDoesActorSupportSpawningEditorActor : public UInterface
+UINTERFACE(BlueprintType, Blueprintable)
+class AVVMGAMEPLAY_API UAVVMDoesActorSupportSpawningEditorActor : public UInterface
 {
 	GENERATED_BODY()
 };
