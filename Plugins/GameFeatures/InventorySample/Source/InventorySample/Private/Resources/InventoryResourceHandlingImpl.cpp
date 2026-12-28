@@ -34,9 +34,9 @@ TArray<FDataRegistryId> UInventoryResourceHandlingImpl::ProcessResources(UActorC
 		return TArray<FDataRegistryId>{};
 	}
 
-	TArray<FDataRegistryId> OutResources;
-	TArray<UObject*> OutItems;
-	TArray<UObject*> OutItemActors;
+	TArray<FDataRegistryId> OutResources{};
+	TArray<UObject*> OutItems{};
+	TArray<UObject*> OutItemActors{};
 
 	for (UObject* Resource : Resources)
 	{

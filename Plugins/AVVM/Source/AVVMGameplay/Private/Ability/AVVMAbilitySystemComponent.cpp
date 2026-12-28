@@ -225,7 +225,8 @@ void UAVVMAbilitySystemComponent::SetupAttributeSet(const FSoftObjectPath& Attri
 		}
 	};
 
-	const AActor* Outer = OwningOuter.Get();
+	// @gdemers we may try to instance an actor type before BeginPlay is called on it.
+	const AActor* Outer = OwningOuter.IsValid() ? OwningOuter.Get() : GetTypedOuter<AActor>();
 	if (!ensureAlwaysMsgf(IsValid(Outer), TEXT("Invalid Outer!")))
 	{
 		return;

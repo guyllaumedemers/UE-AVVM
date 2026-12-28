@@ -28,7 +28,7 @@
 /**
  *	Class description:
  *
-*	UInventoryResourceHandlingImpl implement resource loading for nested 'Item' resources.
+ *	UInventoryResourceHandlingImpl implement resource loading for nested 'Item' resources.
  */
 UCLASS()
 class INVENTORYSAMPLE_API UInventoryResourceHandlingImpl : public UAVVMResourceHandlingImpl

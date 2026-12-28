@@ -118,8 +118,8 @@ void UActorInventoryComponent::GetLifetimeReplicatedProps(TArray<class FLifetime
 	// on client connection, but a character should only replicate inventory items specific to the connection owner (COND_AutonomousOnly/COND_InitOrOwner).
 	Params.Condition = InventoryRepCondition;
 
-	DOREPLIFETIME_WITH_PARAMS_FAST(UActorInventoryComponent, Items, Params);
 	DOREPLIFETIME_WITH_PARAMS_FAST(UActorInventoryComponent, ComponentStateTags, Params);
+	DOREPLIFETIME_WITH_PARAMS_FAST(UActorInventoryComponent, Items, Params);
 
 	Params.Condition = COND_None;
 	DOREPLIFETIME_WITH_PARAMS_FAST(UActorInventoryComponent, NonReplicatedLoadout, Params);
@@ -384,9 +384,7 @@ void UActorInventoryComponent::SetupItemActors(const TArray<UObject*>& NewResour
 	}
 
 	UItemObject* ItemObject = QueueingMechanism->PeekItem();
-	if (!IsValid(ItemObject) || !ensureAlwaysMsgf(!NewResources.IsEmpty(),
-	                                              TEXT("Attempting to load invalid Actor Definition on Item \"%s\"."),
-	                                              *GetNameSafe(ItemObject)))
+	if (!IsValid(ItemObject))
 	{
 		return;
 	}
@@ -579,7 +577,7 @@ void UActorInventoryComponent::OnItemsRetrieved(FItemToken ItemToken)
 		return;
 	}
 
-	TArray<UObject*> OutStreamableAssets;
+	TArray<UObject*> OutStreamableAssets{};
 	(*OutResult)->GetLoadedAssets(OutStreamableAssets);
 
 #if WITH_AUTOMATION_TESTS
@@ -835,7 +833,7 @@ void UActorInventoryComponent::OnItemActorClassRetrieved(const UClass* NewActorC
 	UAVVMAutomatedTestResourceValidationManager::Static_IncrementUObjectLoaded(GetWorld(), this);
 #endif
 
-	FItemActorSpawnContextArgs Params;
+	FItemActorSpawnContextArgs Params{};
 	Params.ActorClass = NewActorClass;
 	Params.AttributeSetSoftObjectPath = NewActorAttributeSetSoftObjectPath;
 	Params.Outer = const_cast<AActor*>(Outer);

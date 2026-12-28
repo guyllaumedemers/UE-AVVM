@@ -22,13 +22,13 @@
 #include "CoreMinimal.h"
 
 #include "AVVMDoesActorSupportRegistryIdPermutation.h"
-#include "InventoryProvider.h"
+#include "GameplayTagContainer.h"
 #include "GameFramework/Actor.h"
 #include "Resources/AVVMResourceProvider.h"
 
 #include "PickupActor.generated.h"
 
-class UActorInventoryComponent;
+struct FStreamableHandle;
 class UAVVMResourceManagerComponent;
 class UItemObject;
 
@@ -41,8 +41,7 @@ class UItemObject;
 UCLASS()
 class INVENTORYSAMPLE_API APickupActor final : public AActor,
                                                public IAVVMDoesActorSupportRegistryIdPermutation,
-                                               public IAVVMResourceProvider,
-                                               public IInventoryProvider
+                                               public IAVVMResourceProvider
 {
 	GENERATED_BODY()
 
@@ -51,29 +50,33 @@ public:
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+	void SetupItemObjects(const TArray<UObject*>& ItemDefinitionAssets);
+	void SetupItemActors(const TArray<UObject*>& ActorDefinitionAssets);
 	void Setup(UItemObject* NewItemObject);
-	
+
 	// IAVVMDoesActorSupportRegistryIdPermutation
 	virtual FDataRegistryId GetRegistryIdPermutation_Implementation(const FDataRegistryId& RegistryId) const override;
 
 	// IAVVMResourceProvider
 	virtual UAVVMResourceManagerComponent* GetResourceManagerComponent_Implementation() const override;
-	
-	// IInventoryProvider
-	virtual EItemSrcType GetItemSrcType_Implementation() const override;
-	virtual bool DoesSupportSpawnOnLoad_Implementation() const override;
-	virtual bool IsItemEquipped_Implementation(const UItemObject* NewItem) const override;
-	virtual bool ShouldProviderEnforceVisibility_Implementation() const override;
 
 protected:
+	UFUNCTION()
+	void OnItemsRetrieved();
+
+	UFUNCTION()
+	void OnItemActorClassRetrieved(const UClass* NewActorClass,
+	                               const FSoftObjectPath& NewActorAttributeSetSoftObjectPath,
+	                               UItemObject* NewItemObject);
+	
 	UPROPERTY(Transient, VisibleAnywhere, BlueprintReadOnly)
 	TObjectPtr<UAVVMResourceManagerComponent> ResourceManagerComponent{nullptr};
 
-	UPROPERTY(Transient, VisibleAnywhere, BlueprintReadOnly)
-	TObjectPtr<UActorInventoryComponent> InventoryComponent{nullptr};
+	UPROPERTY(Transient, BlueprintReadOnly, Replicated, meta=(ToolTip="GameplayTagContainer that define the state of the Outer Actor. Example : InTutorial, Pre-BossFight-X, etc..."))
+	FGameplayTagContainer ComponentStateTags{FGameplayTagContainer::EmptyContainer};
 
-	// TODO @gdemers we may want to drive the cached object purely via the inventory component, and prevent
-	// replicating twice the same ptr.
 	UPROPERTY(Transient, BlueprintReadOnly, Replicated)
 	TObjectPtr<UItemObject> ItemObject = nullptr;
+	
+	TSharedPtr<FStreamableHandle> StreamableHandle{nullptr};
 };

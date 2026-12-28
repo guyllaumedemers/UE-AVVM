@@ -19,10 +19,14 @@
 //SOFTWARE.
 #include "PickupActor.h"
 
-#include "ActorInventoryComponent.h"
 #include "AVVMGameplayUtils.h"
+#include "AVVMLogger.h"
+#include "InventorySampleModule.h"
 #include "InventorySettings.h"
 #include "ItemObject.h"
+#include "Data/ItemDefinitionDataAsset.h"
+#include "Engine/AssetManager.h"
+#include "Engine/StreamableManager.h"
 #include "Net/UnrealNetwork.h"
 #include "Net/Core/PushModel/PushModel.h"
 #include "Resources/AVVMResourceManagerComponent.h"
@@ -31,7 +35,6 @@ APickupActor::APickupActor(const FObjectInitializer& ObjectInitializer)
 	: Super(ObjectInitializer)
 {
 	ResourceManagerComponent = ObjectInitializer.CreateDefaultSubobject<UAVVMResourceManagerComponent>(this, TEXT("ResourceManagerComponent"));
-	InventoryComponent = ObjectInitializer.CreateDefaultSubobject<UActorInventoryComponent>(this, TEXT("InventoryComponent"));
 
 	PrimaryActorTick.bCanEverTick = false;
 	PrimaryActorTick.bStartWithTickEnabled = false;
@@ -48,6 +51,7 @@ void APickupActor::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLife
 	FDoRepLifetimeParams Params;
 	Params.bIsPushBased = true;
 
+	DOREPLIFETIME_WITH_PARAMS_FAST(APickupActor, ComponentStateTags, Params);
 	DOREPLIFETIME_WITH_PARAMS_FAST(APickupActor, ItemObject, Params);
 }
 
@@ -59,6 +63,69 @@ void APickupActor::BeginPlay()
 void APickupActor::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
 	Super::EndPlay(EndPlayReason);
+}
+
+void APickupActor::SetupItemObjects(const TArray<UObject*>& ItemDefinitionAssets)
+{
+	// @gdemers adding a hard limit for how many reference to a UItemObject a
+	// PickupActor can own until required otherwise.
+	if (ItemDefinitionAssets.IsEmpty() || !ensureAlwaysMsgf((ItemDefinitionAssets.Num() == 1),
+	                                                        TEXT("Attempting to load multiple UItemObject onto APickupActor.")))
+	{
+		return;
+	}
+
+	const auto* ItemAsset = Cast<UItemDefinitionDataAsset>(ItemDefinitionAssets[0]);
+	if (!IsValid(ItemAsset))
+	{
+		return;
+	}
+
+	if (!ItemAsset->CanAccessItem(ComponentStateTags, ComponentStateTags))
+	{
+		AVVM_LOGGER_LOG(LogInventorySample,
+		                this,
+		                this,
+		                TEXT("Failed to meet %s Requirements."),
+		                *GetNameSafe(ItemAsset));
+
+		return;
+	}
+
+	AVVM_LOGGER_LOG(LogInventorySample,
+	                this,
+	                this,
+	                TEXT("%s pending request queued."),
+	                *GetNameSafe(ItemAsset));
+
+	FStreamableDelegate Callback{};
+	Callback.BindUObject(this, &APickupActor::OnItemsRetrieved);
+	StreamableHandle = UAssetManager::Get().LoadAssetList({ItemAsset->GetItemObjectClass().ToSoftObjectPath()}, Callback);
+}
+
+void APickupActor::SetupItemActors(const TArray<UObject*>& ActorDefinitionAssets)
+{
+	if (!ensureAlwaysMsgf(!ActorDefinitionAssets.IsEmpty(),
+	                      TEXT("Attempting to load invalid Item set on Outer \"%s\"."),
+	                      *GetNameSafe(this)))
+	{
+		return;
+	}
+
+	// @gdemers adding a hard limit for how many reference to a UItemObject a
+	// PickupActor can own until required otherwise.
+	if (ActorDefinitionAssets.IsEmpty() || !ensureAlwaysMsgf((ActorDefinitionAssets.Num() == 1),
+	                                                         TEXT("Attempting to load multiple UItemObject onto APickupActor.")))
+	{
+		return;
+	}
+
+	if (ensureAlwaysMsgf(IsValid(ItemObject), TEXT("Failed to access cached UItemObject.")))
+	{
+		FOnRequestItemActorClassComplete Callback;
+		Callback.BindDynamic(this, &APickupActor::OnItemActorClassRetrieved);
+		ItemObject->GetItemActorClassAsync(ActorDefinitionAssets[0], Callback);
+	}
 }
 
 void APickupActor::Setup(UItemObject* NewItemObject)
@@ -85,22 +152,51 @@ UAVVMResourceManagerComponent* APickupActor::GetResourceManagerComponent_Impleme
 	return ResourceManagerComponent;
 }
 
-EItemSrcType APickupActor::GetItemSrcType_Implementation() const
+void APickupActor::OnItemsRetrieved()
 {
-	return EItemSrcType::Static;
+	if (!StreamableHandle.IsValid())
+	{
+		return;
+	}
+
+	TArray<UObject*> OutStreamableAssets{};
+	StreamableHandle->GetLoadedAssets(OutStreamableAssets);
+
+	// @gdemers adding a hard limit for how many reference to a UItemObject a
+	// PickupActor can own until required otherwise.
+	if (OutStreamableAssets.IsEmpty() || !ensureAlwaysMsgf((OutStreamableAssets.Num() == 1),
+	                                                       TEXT("Attempting to load multiple UItemObject onto APickupActor.")))
+	{
+		return;
+	}
+
+	const auto* ItemObjectClass = Cast<UClass>(OutStreamableAssets[0]);
+	if (!IsValid(ItemObjectClass))
+	{
+		return;
+	}
+
+	Setup(NewObject<UItemObject>(this, ItemObjectClass));
+	if (IsValid(ItemObject) && IsValid(ResourceManagerComponent))
+	{
+		ResourceManagerComponent->RequestAsyncLoading(ItemObject->GetItemActorId(), {});
+	}
 }
 
-bool APickupActor::DoesSupportSpawnOnLoad_Implementation() const
+void APickupActor::OnItemActorClassRetrieved(const UClass* NewActorClass,
+                                             const FSoftObjectPath& NewActorAttributeSetSoftObjectPath,
+                                             UItemObject* NewItemObject)
 {
-	return true;
-}
-
-bool APickupActor::IsItemEquipped_Implementation(const UItemObject* NewItem) const
-{
-	return true;
-}
-
-bool APickupActor::ShouldProviderEnforceVisibility_Implementation() const
-{
-	return true;
+	FItemActorSpawnContextArgs Params;
+	Params.ActorClass = NewActorClass;
+	Params.AttributeSetSoftObjectPath = NewActorAttributeSetSoftObjectPath;
+	Params.Outer = this;
+	
+	// @gdemers handle actor creation.
+	AActor* ItemActor = NewItemObject->SpawnActor(Params);
+	if (ensureAlwaysMsgf(IsValid(ItemActor), TEXT("World Failed to create Item Actor!")))
+	{
+		ItemActor->FinishSpawning(FTransform::Identity);
+		ItemActor->AttachToActor(this, FAttachmentTransformRules::SnapToTargetIncludingScale);
+	}
 }
