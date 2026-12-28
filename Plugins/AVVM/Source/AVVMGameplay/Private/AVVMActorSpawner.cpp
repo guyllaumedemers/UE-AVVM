@@ -58,37 +58,39 @@ void AAVVMActorSpawner::OnConstruction(const FTransform& Transform)
 {
 	Super::OnConstruction(Transform);
 
+	const auto DeferredConstruction = [](const TWeakObjectPtr<AAVVMActorSpawner>& Caller)
+	{
+		if (!Caller.IsValid())
+		{
+			return;
+		}
+
+		for (const auto& SpawnedActor : Caller->SpawnedActors)
+		{
+			if (SpawnedActor.IsValid())
+			{
+				SpawnedActor->Destroy();
+			}
+		}
+
+		Caller->SpawnedActors.Reset();
+		if (IsValid(Caller->ResourceManagerComponent))
+		{
+			Caller->ResourceManagerComponent->RequestAsyncLoading(Caller->GetOnConstructionRegistryId(), {});
+		}
+	};
+
 	const auto* RegistrySubsystem = UDataRegistrySubsystem::Get();
 	if (!IsValid(RegistrySubsystem) || !RegistrySubsystem->AreRegistriesInitialized())
 	{
-		const auto Callback = [](const TWeakObjectPtr<AAVVMActorSpawner>& Caller,
-		                         const FTransform& NewTransform)
-		{
-			if (Caller.IsValid())
-			{
-				Caller->OnConstruction(NewTransform);
-			}
-		};
-
 		GetWorldTimerManager().SetTimer(TimerHandle_DeferredOnConstructScript,
-		                                FTimerDelegate::CreateWeakLambda(this, Callback, TWeakObjectPtr(this), Transform),
+		                                FTimerDelegate::CreateWeakLambda(this, DeferredConstruction, TWeakObjectPtr(this)),
 		                                2.f,
 		                                false);
-		return;
 	}
-
-	for (const auto& SpawnedActor : SpawnedActors)
+	else
 	{
-		if (SpawnedActor.IsValid())
-		{
-			SpawnedActor->Destroy();
-		}
-	}
-
-	SpawnedActors.Reset();
-	if (IsValid(ResourceManagerComponent))
-	{
-		ResourceManagerComponent->RequestAsyncLoading(GetOnConstructionRegistryId(), {});
+		DeferredConstruction(TWeakObjectPtr(this));
 	}
 }
 
