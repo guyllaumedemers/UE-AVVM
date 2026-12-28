@@ -97,8 +97,20 @@ void AAVVMActorSpawner::OnConstruction(const FTransform& Transform)
 void AAVVMActorSpawner::BeginPlay()
 {
 	Super::BeginPlay();
-
+	
 	OnConstruction(GetTransform());
+
+#if WITH_EDITORONLY_DATA
+	if (IsValid(Preview_SkeletalMeshComponent))
+	{
+		Preview_SkeletalMeshComponent->SetSkeletalMesh(nullptr);
+	}
+
+	if (IsValid(Preview_StaticMeshComponent))
+	{
+		Preview_StaticMeshComponent->SetStaticMesh(nullptr);
+	}
+#endif
 }
 
 void AAVVMActorSpawner::EndPlay(const EEndPlayReason::Type EndPlayReason)
