@@ -12,9 +12,7 @@
 
 ### What problem does this solve?
 
-Vanilla Unreal Engine gives you great building blocks, but scaling them across a multi-feature project often leads to tightly coupled GameMode classes, bloated worlds running unnecessary subsystems, and painful refactors when features need to change or be removed.
-
-**UE-AVVM** bridges that gap by providing a lightweight, opinionated foundation built specifically for AVVM and Game Feature Plugins—giving you Lyra-inspired modularity without forcing you to adopt a massive, monolithic sample project.
+Vanilla Unreal Engine gives you great building blocks, but scaling them across a multi-feature project often leads to tightly coupled GameMode classes, bloated worlds running unnecessary subsystems, and painful refactors when features need to change or be removed. **UE-AVVM** bridges that gap by providing a lightweight, opinionated foundation built specifically for AVVM and Game Feature Plugins—giving you Lyra-inspired modularity without forcing you to adopt a massive, monolithic sample project.
 
 ### Why use this instead of vanilla UE5 GameFramework classes?
 
@@ -48,30 +46,27 @@ The framework extends core GameFramework actors with standardized hooks for modu
 
 ### Developer & Editor Tooling
 
-* **`AVVMDataTableEditor`:** A custom validation utility that enforces data integrity during Data Table creation, verifying that entries strictly adhere to AVVM API and sample constraints (e.g., validating that an item's `ActorIdentifier` falls within the defined range for its `Category` type in `UInventorySample`).
+* **`AVVMDataTableEditor`:** A Slate-based Unreal Editor authoring and validation utility for creating and editing DataTable entries across the inventory and skill systems—including item creation, skill definitions, and Inventory Provider (Actor-type FTUE) configurations. Enforces the AVVMOnlineInventory bitmask scheme, dynamically provisions missing dependent assets from the defined schema, and supports decoupled Builder Object registration by Game Feature Plugins (GFPs) without hard module dependencies.
 
 ### Included Game Feature Plugins (GFPs)
 
 Each modular gameplay system is encapsulated as a standalone Game Feature Plugin, grouped into four pillars:
 
-* **Core Gameplay & Interactions:**
-* **World Interaction System**: Server-authoritative handshake ownership protocol bridging into GAS via `EffectCauser` GameplayEffects (`UActorInteractionComponent`, `FInteractionExecutionRequirements`, `FInteractionExecutionContext`).
-* **Weapon & Equippable Item Framework:** Data-oriented spawning, socketing, and triggering for equippable items that dynamically register `AttributeSets` and grant abilities without base-class bloat.
+#### ⚔️ Core Gameplay & Interactions
+  * **World Interaction System**: Server-authoritative handshake ownership protocol bridging into GAS via `EffectCauser` GameplayEffects (`UActorInteractionComponent`, `FInteractionExecutionRequirements`, `FInteractionExecutionContext`).
+  * **Weapon & Equippable Item Framework:** Data-oriented spawning, socketing, and triggering for equippable items that dynamically register `AttributeSets` and grant abilities without base-class bloat.
 
+#### 📦 Economy & Progression Systems
+  * **Inventory & Content Gathering System**: Bit-encoded integer item schema (`FAVVMPlayerProfile::InventoryIds`) with `UItemObject`, `IInventoryProvider`, async loading, and automated equipment socketing.
+  * **Skill & Talent Progression System**: Mirrors the inventory bitfield architecture to compress talent trees, tiers, and unlock states into minimal replication payloads that dynamically grant abilities via `AVVMAbilitySystemComponent`.
 
-* **Economy & Progression Systems:**
-* **Inventory & Content Gathering System**: Bit-encoded integer item schema (`FAVVMPlayerProfile::InventoryIds`) with `UItemObject`, `IInventoryProvider`, async loading, and automated equipment socketing.
-* **Skill & Talent Progression System**: Mirrors the inventory bitfield architecture to compress talent trees, tiers, and unlock states into minimal replication payloads that dynamically grant abilities via `AVVMAbilitySystemComponent`.
+#### ⏱️ Flow & System Synchronization
+  * **Fencing & Deferred Event System:** Server-authoritative event gating using replicated Gameplay Tags (`UAVVMReplicatedTagComponent`) to synchronize loading screens, streaming, and backend auth across clients.
+  * **Batch Action & Content Processing System:** Pools registered objects and aggregates heavy, recurring logic into throttled, conditional execution windows to prevent frame-rate spikes.
 
-
-* **Flow & System Synchronization:**
-* **Fencing & Deferred Event System:** Server-authoritative event gating using replicated Gameplay Tags (`UAVVMReplicatedTagComponent`) to synchronize loading screens, streaming, and backend auth across clients.
-* **Batch Action & Content Processing System:** Pools registered objects and aggregates heavy, recurring logic into throttled, conditional execution windows to prevent frame-rate spikes.
-
-
-* **Analytics & Session Management:**
-* **GameState Transaction History & Analytics:** Injects `UGameStateTransactionHistory` onto `AGameState` to log schema-agnostic Unreal JSON transaction payloads with client replication for leaderboards, recaps, and telemetry buffering.
-* **Team & Matchmaking Separation System:** Backend-agnostic abstraction mapping external player profiles into server-authoritative teams for AI threat evaluation, friendly-fire checks, and scoreboard ViewModels.
+#### 📊 Analytics & Session Management
+  * **GameState Transaction History & Analytics:** Injects `UGameStateTransactionHistory` onto `AGameState` to log schema-agnostic Unreal JSON transaction payloads with client replication for leaderboards, recaps, and telemetry buffering.
+  * **Team & Matchmaking Separation System:** Backend-agnostic abstraction mapping external player profiles into server-authoritative teams for AI threat evaluation, friendly-fire checks, and scoreboard ViewModels.
 
 ## 🛠️ Requirements & Dependencies
 
@@ -194,7 +189,7 @@ Follow these steps to adopt **UE-AVVM** in a new or existing map:
 * **`AVVMResourceManagerComponent`:** Centralizes asynchronous resolution of `FDataRegistryId` handles across GFPs and `AVVMAbilitySystemComponent`, deferring asset loads until a feature is actually active to prevent frame hitches.
 * **`AVVMOnline`:** Standardized backend wrappers with native Unreal JSON serialization for REST API integration.
 * **`AVVMTickScheduler`:** Aggregates per-class Actor ticks through a Multi-Level Feedback Queue (MLFQ) and Round Robin scheduler.
-* **`AVVMDebugger` / `AVVMImGui`:** Immediate-mode runtime debug tooling and descriptor registration, paired with `AVVMDataTableEditor` for enforcing domain-scoped DataRegistry/DataTable validation rules.
+* **`AVVMDebugger` / `AVVMImGui`:** Immediate-mode runtime debug tooling and descriptor registration, paired with **`AVVMDataTableEditor`**—a Slate-based authoring and validation suite supporting item creation, skill definitions, FTUE Inventory Provider setup, in-place row editing, dynamic missing-asset provisioning, AVVMOnlineInventory bitmask enforcement, and decoupled GFP Builder Object registration.
 
 ### Runtime Data & Lifecycle Flow
 
@@ -257,7 +252,7 @@ World Load
 
 * **Runtime Bitmask Resolution Pipeline:** At runtime, the Skill & Talent system unpacks and resolves each bitmask integer through a two-step lookup before granting any abilities:
   1. **Parse & Map to Global ID DataTable:** Extracts the unique skill/node ID from the bitmask and maps it against a project-defined DataTable of global IDs (pairing skill definitions to unique IDs so they are never duplicated across player accounts).
-  2. **Retrieve `FDataRegistryId` & Async Load:** Uses the resolved mapping entry to retrieve the skill's `FDataRegistryId` handle, validates point allocations and max tier ranges against current component state (e.g., via `AVVMDataTableEditor` rules), and directs `AVVMAbilitySystemComponent` to asynchronously load, cache, and grant the corresponding `GameplayAbility` or `AttributeSet` modifiers.
+  2. **Retrieve `FDataRegistryId` & Async Load:** Uses the resolved mapping entry to retrieve the skill's `FDataRegistryId` handle, validates point allocations and max tier ranges against current component state, and directs `AVVMAbilitySystemComponent` to asynchronously load, cache, and grant the corresponding `GameplayAbility` or `AttributeSet` modifiers.
 
 * **Local DataAsset Fallback:** If progression data is not provided by an external backend (such as in standalone, offline, or prototype builds), the system also supports defining and initializing skill trees directly via local `DataAsset`s while keeping the same runtime API surface.
 * **Backend Simulation & Stubbing:** Supports simulating a live backend by defining stub information locally—allowing backend behavior and profile persistence to be tested and validated when instancing character skill systems.
@@ -272,6 +267,17 @@ World Load
 * **`AVVMNetSynchronization` & `UAVVMReplicatedTagComponent`:** Replicated feature-state sync and server-authoritative tag fencing across clients.
 * **`AVVMTickScheduler`:** Aggregates per-class Actor ticks via a Multi-Level Feedback Queue (MLFQ) and Round Robin scheduler.
 
+### 6. `AVVMDataTableEditor` — Slate Authoring, Provisioning & GFP Extension Model
+
+* **Purpose:** Provides a Slate-based authoring and editing workflow for DataTable entries so designers and engineers can create or modify inventory items, skill entries, and **Inventory Providers** (Actor-type First-Time User Experience / FTUE inventory definitions) without hand-editing raw rows.
+* **Editing & Authoring Capabilities:**
+  * Supports **item creation** and inventory schema entry authoring alongside skill system definitions.
+  * Supports loading and **editing existing DataTable rows** in place while preserving schema constraints and references.
+  * Defines **Inventory Providers** representing Actor-type FTUE inventory configurations (starter payloads, grant rules, and disk-serialized/stub-friendly setups for offline progression testing).
+
+* **`AVVMOnlineInventory` Bitmask Enforcement:** Validates and visualizes bitmask layouts and ID ranges during authoring (for example, verifying an item's `ActorIdentifier` falls within the defined range for its `Category` type in `UInventorySample`), catching conflicting flags or invalid ranges before save.
+* **Dynamic Asset & Dependency Creation:** Evaluates the defined data schema and dependency graph on author/save—dynamically generating missing dependent assets on demand so entries never ship with broken references.
+* **Decoupled GFP Builder Object Registration:** Each major Game Feature Plugin (GFP) registers its own **Builder Object** into `AVVMDataTableEditor` (and unregisters on teardown) rather than introducing hard module dependencies into the core editor. This preserves acyclic dependency graphs, segmented data ownership with `FDataRegistryId`, and safe feature toggling.
 
 > **Tip — Local `DataAsset` Fallback & Natural Progression Tracking:**
 > When data is not provided by an external backend (such as in standalone, offline, or prototype builds), both the Inventory and Skill systems define and initialize content directly via local DataAssets while keeping the exact same runtime API surface. The framework actively serializes this FTUE (First-Time User Experience) representation to disk and automatically loads from it on subsequent launches—providing natural progression tracking out of the box without requiring a live backend.
@@ -299,12 +305,10 @@ Detailed guides, architectural breakdowns, and API references are organized by l
   * [Messaging with `AVVMNotificationSubsystem`](https://www.google.com/search?q=docs/notifications.md) — Registering Gameplay Tag channels and passing type-erased `FInstancedStruct` payloads.
   * [World Configuration & Subsystem Stripping](https://www.google.com/search?q=docs/world-settings.md) — Setting up `AVVMWorldSetting` and `AVVMWorldRule` assets to keep maps lightweight.
 
-
 * **`AVVMOnline` & Data Strategy**
   * [Bitmask Encoding Specification](https://www.google.com/search?q=docs/bitmask-spec.md) — Bit layouts for `FAVVMPlayerProfile::InventoryIds` and Skill Tree integers.
   * [Global ID Mapping & `FDataRegistryId` Pipeline](https://www.google.com/search?q=docs/data-registry-pipeline.md) — Configuring project DataTables within `AVVMOnlineInventory` ID ranges and async loading flow.
   * [Backend Stubbing & FTUE Disk Persistence](https://www.google.com/search?q=docs/backend-stubbing.md) — Testing with local stub payloads and using local `DataAsset` fallbacks for natural progression tracking.
-
 
 * **Gameplay Systems & GAS**
   * [Inventory & Content Gathering *(WIP - 90%)*](https://www.google.com/search?q=docs/inventory.md)
@@ -312,10 +316,9 @@ Detailed guides, architectural breakdowns, and API references are organized by l
   * [World Interaction System *(WIP - 95%)*](https://www.google.com/search?q=docs/interaction.md)
   * [Async GAS & Input Routing](https://www.google.com/search?q=docs/gas-setup.md) — `AVVMAbilitySystemComponent` and `AVVMAbilityInputComponent` setup.
 
-
 * **Editor Tooling & Testing**
   * [CLI Testing with `AVVMGameModeAdditive`](https://www.google.com/search?q=docs/cli-testing.md) — Overriding match setups with `?GameModeOptions={AssetName}`.
-  * [Data Validation Rules (`AVVMDataTableEditor`)](https://www.google.com/search?q=docs/editor-validation.md)
+  * Slate Authoring & Validation (`AVVMDataTableEditor`) — Creating/editing entries, FTUE Inventory Providers, dynamic asset creation, bitmask checks, and GFP Builder Objects.
 
 ## 🗺️ Roadmap
 
