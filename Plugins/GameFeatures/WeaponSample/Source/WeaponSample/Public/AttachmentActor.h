@@ -91,7 +91,7 @@ struct WEAPONSAMPLE_API FAttachmentActorSparseData
  *	AAttachmentActor is an attachment system that extends the Outer Actor and can be invalidated
  *	during Unequip phase if required (since they are children of the actor with Authoritative state).
  */
-UCLASS(SparseClassDataTypes="AttachmentActorSparseData")
+UCLASS(Abstract, SparseClassDataTypes="AttachmentActorSparseData")
 class WEAPONSAMPLE_API AAttachmentActor : public AAVVMModularActor,
                                           public IAbilitySystemInterface,
                                           public IAVVMDoesOwnAttributeSet,

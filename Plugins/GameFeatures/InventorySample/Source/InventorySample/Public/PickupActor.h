@@ -38,7 +38,7 @@ class UItemObject;
  *	APickupActor is a World actor that gets spawned when dropping items from the ActorInventoryComponent system.
  *	Note : Pickup actor generated from drop action may simulate physics, or display visuals on client.
  */
-UCLASS()
+UCLASS(Abstract)
 class INVENTORYSAMPLE_API APickupActor final : public AActor,
                                                public IAVVMDoesActorSupportRegistryIdPermutation,
                                                public IAVVMResourceProvider

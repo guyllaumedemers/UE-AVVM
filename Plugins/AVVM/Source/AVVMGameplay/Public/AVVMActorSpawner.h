@@ -43,7 +43,7 @@ class UStaticMeshComponent;
  *	This type modularity allow cross plugin referencing of Actor type via the RegistryId mapping, and placement of preview actors in level without triggering serialization issue with external actor type.
  *	Support for static/skeletal mesh preview is possible by adding overrides reference in the UAVVMActorDefinitionDataAsset. 
  */
-UCLASS()
+UCLASS(NotBlueprintable)
 class AVVMGAMEPLAY_API AAVVMActorSpawner final : public AActor,
                                                  public IAVVMDoesActorSupportSpawningEditorActor,
                                                  public IAVVMResourceProvider
