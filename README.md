@@ -24,7 +24,7 @@
 - [Key Features](#-key-features)
   - [1. `AVVMOnline` & Deduplicated Storage (`FAVVMPlayerProfile`)](#1-avvmonline--deduplicated-storage-favvmplayerprofile)
   - [2. Bitmask Encoding — Inventory & Skills](#2-bitmask-encoding--inventory--skills)
-  - [3. `AVVMDataTableEditor` — Slate Authoring & GFP Builders](#3-avvmdatatableeditor--slate-authoring--gfp-builders)
+  - [3. `AVVMDataTableEditor` — Slate Authoring](#3-avvmdatatableeditor--slate-authoring)
 - [Automation Testing (Functional Test / Gauntlet)](#-automation-testing-functional-test--gauntlet)
 - [Documentation](#-documentation)
 - [Roadmap](#-roadmap)
