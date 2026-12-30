@@ -8,6 +8,48 @@
 
 **UE-AVVM** is a modular, decoupled Unreal Engine core framework built on top of the AVVM plugin. It serves as the foundation for a suite of Game Feature Plugins by providing the core runtime systems and derived GameFramework actor base classes required to build scalable, maintainable gameplay architectures.
 
+## Table of Contents
+
+- [Why UE-AVVM Framework?](#-why-ue-avvm-framework)
+    - [What problem does this solve?](#what-problem-does-this-solve)
+    - [Why use this instead of vanilla UE5 GameFramework classes?](#why-use-this-instead-of-vanilla-ue5-gameframework-classes)
+- [Core Modules & Features](#-core-modules--features)
+    - [Core Modules](#core-modules)
+    - [Gameplay & Ability Systems](#gameplay--ability-systems)
+    - [Systems, Scheduling & Networking](#systems-scheduling--networking)
+    - [Developer & Editor Tooling](#developer--editor-tooling)
+    - [Included Game Feature Plugins (GFPs)](#included-game-feature-plugins-gfps)
+        - [Core Gameplay & Interactions](#️-core-gameplay--interactions)
+        - [Economy & Progression Systems](#-economy--progression-systems)
+        - [Flow & System Synchronization](#️-flow--system-synchronization)
+        - [Analytics & Session Management](#-analytics--session-management)
+- [Requirements & Dependencies](#-requirements--dependencies)
+    - [Required Unreal Engine Plugins](#required-unreal-engine-plugins)
+    - [Internal & Third-Party Plugin Dependencies](#internal--third-party-plugin-dependencies)
+- [Installation](#-installation)
+    - [1. Clone the Repository (with Required Submodules)](#1-clone-the-repository-with-required-submodules)
+    - [2. Submodule Reference](#2-submodule-reference)
+    - [3. Project & Source Setup](#3-project--source-setup)
+- [Quick Start & Integration](#-quick-start--integration)
+    - [1. Explore the Included Demo Content](#1-explore-the-included-demo-content)
+    - [2. Integrate into Your Own Project](#2-integrate-into-your-own-project)
+- [Architecture Overview](#-architecture-overview)
+    - [Architectural Layers](#architectural-layers)
+    - [Runtime Data & Lifecycle Flow](#runtime-data--lifecycle-flow)
+    - [Plugin Module Structure & Build Stripping](#plugin-module-structure--build-stripping)
+- [Key Features](#-key-features)
+    - [1. `AVVMOnline` & Standardized Backend Integration](#1-avvmonline--standardized-backend-integration)
+    - [2. Deduplicated Backend Storage & ID Mapping (`FAVVMPlayerProfile`)](#2-deduplicated-backend-storage--id-mapping-favvmplayerprofile)
+    - [3. `AVVMOnline` Bitmask Implementation — Inventory & Content Gathering System](#3-avvmonline-bitmask-implementation--inventory--content-gathering-system)
+    - [4. `AVVMOnline` Bitmask Implementation — Skill & Talent Progression System](#4-avvmonline-bitmask-implementation--skill--talent-progression-system)
+    - [5. Supporting Core Systems](#5-supporting-core-systems)
+    - [6. `AVVMDataTableEditor` — Slate Authoring, Provisioning & GFP Extension Model](#6-avvmdatatableeditor--slate-authoring-provisioning--gfp-extension-model)
+- [Automation Testing (Functional Test / Gauntlet)](#-automation-testing-functional-test--gauntlet)
+- [Documentation](#-documentation)
+- [Roadmap](#-roadmap)
+- [Contributing](#-contributing)
+- [License](#-license)
+
 ## 🎯 Why UE-AVVM Framework?
 
 ### What problem does this solve?
@@ -207,7 +249,35 @@ World Load
 
 ```
 
-## Key Features
+### Plugin Module Structure & Build Stripping
+
+To let UnrealBuildTool (UBT) cleanly strip cheats, debug overlays (such as ImGui), automated tests, and editor-only tooling from shipped builds—without `#ifdef` sprawl inside runtime gameplay files—structure each plugin or GFP with separate modules in `.uplugin` (modeled on `SkillSample`):
+
+```text
+{{PLUGIN_NAME}}/
+├── Resources/
+├── Source/
+│   ├── {{PLUGIN_NAME}}/                  # Runtime gameplay module (shipped)
+│   ├── {{PLUGIN_NAME}}AutomatedTest/     # Functional / Gauntlet / unit tests
+│   ├── {{PLUGIN_NAME}}Debug/             # Cheats, ImGui views, diagnostic hooks
+│   └── {{PLUGIN_NAME}}Editor/            # Slate tools, builders, validators
+└── {{PLUGIN_NAME}}.uplugin
+
+```
+
+| Module Suffix | `Type` | `LoadingPhase` | Target / Build Configuration Notes |
+| --- | --- | --- | --- |
+| `{{PLUGIN_NAME}}` | `Runtime` | `Default` | Core gameplay logic; kept in shipping builds. |
+| `{{PLUGIN_NAME}}AutomatedTest` | `DeveloperTool` / `UncookedOnly` | `Default` | Exclude from non-test/shipping targets and CI package profiles. |
+| `{{PLUGIN_NAME}}Debug` | `DeveloperTool` / `ClientOnly` | `Default` | Gate on non-Shipping targets/rules so ImGui and cheat APIs stay out of release binaries. |
+| `{{PLUGIN_NAME}}Editor` | `Editor` | `Default` | Never compiled into runtime, client, or server targets. |
+
+* **Clean Shipping & Cert Stripping:** Cheats, debug drawers, and ImGui bindings stay isolated in `{{PLUGIN_NAME}}Debug`, reducing binary size, attack surface, and certification risk.
+* **Faster Iteration & Smaller Recompiles:** Touching Slate panels (`Editor`) or test harnesses (`AutomatedTest`) does not invalidate runtime headers.
+* **Acyclic Dependency Enforcement:** Runtime modules never `#include` `Editor`, `Debug`, or `AutomatedTest` headers; diagnostic and test modules depend *on* runtime.
+* **Predictable Packaging & Gauntlet Runs:** `.uplugin` `Modules` entries make it explicit which binaries ship vs. run in automation.
+
+## 🔑 Key Features
 
 **UE-AVVM** pairs a lightweight, RAII-driven core architecture with modular Game Feature Plugins (GFPs) designed for seamless **backend integration**, **compact database storage**, and **deduplicated content mapping**.
 
@@ -311,9 +381,9 @@ Detailed guides, architectural breakdowns, and API references are organized by l
   * [Backend Stubbing & FTUE Disk Persistence](https://www.google.com/search?q=docs/backend-stubbing.md) — Testing with local stub payloads and using local `DataAsset` fallbacks for natural progression tracking.
 
 * **Gameplay Systems & GAS**
-  * [Inventory & Content Gathering *(WIP - 90%)*](https://www.google.com/search?q=docs/inventory.md)
-  * [Skill & Talent Progression *(WIP - 70%)*](https://www.google.com/search?q=docs/skills.md)
-  * [World Interaction System *(WIP - 95%)*](https://www.google.com/search?q=docs/interaction.md)
+  * [Inventory & Content Gathering](https://www.google.com/search?q=docs/inventory.md)
+  * [Skill & Talent Progression](https://www.google.com/search?q=docs/skills.md)
+  * [World Interaction System](https://www.google.com/search?q=docs/interaction.md)
   * [Async GAS & Input Routing](https://www.google.com/search?q=docs/gas-setup.md) — `AVVMAbilitySystemComponent` and `AVVMAbilityInputComponent` setup.
 
 * **Editor Tooling & Testing**
@@ -326,17 +396,7 @@ TBD!
 
 ## 🤝 Contributing
 
-Contributions are welcome! Please read CONTRIBUTING.md before submitting a Pull Request.
-
-Fork the repository.
-
-Create your feature branch (git checkout -b feature/AmazingFeature).
-
-Commit your changes following the repository's C++/Unreal coding standards.
-
-Push to the branch (git push origin feature/AmazingFeature).
-
-Open a Pull Request.
+Contributions are welcome—see CONTRIBUTING.md. Fork, branch (git checkout -b feature/AmazingFeature), follow C++/Unreal standards, push, and open a PR.
 
 ## 📄 License
 
