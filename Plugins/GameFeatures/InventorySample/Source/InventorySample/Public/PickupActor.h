@@ -22,8 +22,8 @@
 #include "CoreMinimal.h"
 
 #include "AVVMDoesActorSupportRegistryIdPermutation.h"
+#include "AVVMModularActor.h"
 #include "GameplayTagContainer.h"
-#include "GameFramework/Actor.h"
 #include "Resources/AVVMResourceProvider.h"
 
 #include "PickupActor.generated.h"
@@ -39,7 +39,7 @@ class UItemObject;
  *	Note : Pickup actor generated from drop action may simulate physics, or display visuals on client.
  */
 UCLASS(Abstract)
-class INVENTORYSAMPLE_API APickupActor final : public AActor,
+class INVENTORYSAMPLE_API APickupActor final : public AAVVMModularActor,
                                                public IAVVMDoesActorSupportRegistryIdPermutation,
                                                public IAVVMResourceProvider
 {

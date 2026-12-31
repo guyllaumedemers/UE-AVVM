@@ -1,0 +1,89 @@
+﻿{
+  "FileVersion": 3,
+  "Version": 1,
+  "VersionName": "1.0",
+  "FriendlyName": "Sandbox",
+  "Description": "",
+  "Category": "Game Features",
+  "CreatedBy": "@gdemers",
+  "CreatedByURL": "",
+  "DocsURL": "",
+  "MarketplaceURL": "",
+  "SupportURL": "",
+  "EnabledByDefault": false,
+  "CanContainContent": true,
+  "IsBetaVersion": false,
+  "IsExperimentalVersion": false,
+  "Installed": false,
+  "ExplicitlyLoaded": true,
+  "BuiltInInitialFeatureState": "Active",
+  "Modules": [
+    {
+      "Name": "Sandbox",
+      "Type": "Runtime",
+      "LoadingPhase": "Default"
+    }
+  ],
+  "Plugins": [
+    {
+      "Name": "AVVM",
+      "Enabled": true
+    },
+    {
+      "Name": "AVVMSample",
+      "Enabled": true
+    },
+    {
+      "Name": "BatchSample",
+      "Enabled": true
+    },
+    {
+      "Name": "CosmeticSample",
+      "Enabled": true
+    },
+    {
+      "Name": "DamageSample",
+      "Enabled": true
+    },
+    {
+      "Name": "DLCSample",
+      "Enabled": true
+    },
+    {
+      "Name": "FencingSample",
+      "Enabled": true
+    },
+    {
+      "Name": "HitDetectionSample",
+      "Enabled": true
+    },
+    {
+      "Name": "InteractionSample",
+      "Enabled": true
+    },
+    {
+      "Name": "InventorySample",
+      "Enabled": true
+    },
+    {
+      "Name": "SkillSample",
+      "Enabled": true
+    },
+    {
+      "Name": "SnapshotSample",
+      "Enabled": true
+    },
+    {
+      "Name": "TeamSample",
+      "Enabled": true
+    },
+    {
+      "Name": "TransactionSample",
+      "Enabled": true
+    },
+    {
+      "Name": "WeaponSample",
+      "Enabled": true
+    }
+  ]
+}
