@@ -79,7 +79,8 @@ public:
 	bool RemoveFromCluster(const AActor* NewTarget);
 
 	UFUNCTION(BlueprintCallable)
-	const AActor* GetClosestClusterElement(const AActor* OtherActor) const;
+	const AActor* GetClosestClusterElement(const AActor* NewInstigator,
+	                                       const AActor* OtherActor) const;
 
 	// @gdemers for some reason, unreal reflection system UFUNCTION(BlueprintCallable) strip away
 	// const-ness which prevent overload resolution when compiling...
@@ -103,7 +104,7 @@ struct AVVMTOOLKIT_API FAVVMClusterSystem
 {
 	FAVVMClusterObjectHandle PushPartition(UWorld* World, const AActor* PartitionActor) &;
 	bool PopPartition(const AActor* PartitionActor, const FAVVMClusterObjectHandle& Handle) const &;
-	const AActor* GetClosestClusterElement(const FAVVMClusterObjectHandle& Handle, const AActor* OtherActor) const &;
+	const AActor* GetClosestClusterElement(const FAVVMClusterObjectHandle& Handle, const AActor* Instigator, const AActor* OtherActor) const &;
 	TArray<const AActor*> GetClusterElements(const FAVVMClusterObjectHandle& Handle, const TArray<const AActor*>& IgnoredActors) const &;
 
 protected:

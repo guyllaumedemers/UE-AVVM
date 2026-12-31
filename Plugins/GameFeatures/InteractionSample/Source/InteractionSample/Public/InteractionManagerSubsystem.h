@@ -85,6 +85,7 @@ public:
 	static bool Static_Unregister(const UWorld* World, const UActorInteractionComponent* InteractionComponent, const FAVVMClusterObjectHandle& Handle);
 	static bool Static_CheckIfClosestOverlappingObject(const UWorld* World, const FOverlapContext& OverlapContext);
 	static void Static_PreventMultipleOverlappingObject(const UWorld* World, const FOverlapContext& OverlapContext);
+	static void Static_RetriggerOverlappingObject(const UWorld* World, const FOverlapContext& OverlapContext);
 
 protected:
 	static UInteractionManagerSubsystem* Get(const UWorld* World);
@@ -92,6 +93,7 @@ protected:
 	bool Unregister(const UActorInteractionComponent* InteractionComponent, const FAVVMClusterObjectHandle& Handle);
 	bool CheckIfClosestOverlappingObject(const FOverlapContext& OverlapContext) const;
 	void PreventMultipleOverlappingObject(const FOverlapContext& OverlapContext) const;
+	void RetriggerOverlappingObject(const FOverlapContext& OverlapContext) const;
 
 	FInteractionClusterSystem ClusterSystem{};
 };

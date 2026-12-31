@@ -108,9 +108,10 @@ bool AAVVMBeaconClusterActor::RemoveFromCluster(const AActor* NewTarget)
 	return bResult;
 }
 
-const AActor* AAVVMBeaconClusterActor::GetClosestClusterElement(const AActor* OtherActor) const
+const AActor* AAVVMBeaconClusterActor::GetClosestClusterElement(const AActor* NewInstigator,
+                                                                const AActor* OtherActor) const
 {
-	if (!IsValid(OtherActor))
+	if (!IsValid(NewInstigator) || !IsValid(OtherActor))
 	{
 		return nullptr;
 	}
@@ -123,9 +124,7 @@ const AActor* AAVVMBeaconClusterActor::GetClosestClusterElement(const AActor* Ot
 		}
 
 		// @gdemers here we are validating that the player is within the bounding box of our overlap.
-		const double SquaredRadius = CurrNode->Value->GetSimpleCollisionRadius() * CurrNode->Value->GetSimpleCollisionRadius();
-		const double SquaredDist = FVector::DistSquared(Target->GetActorLocation(), CurrNode->Value->GetActorLocation());
-		if (SquaredDist/*Outside bounding box*/ > SquaredRadius)
+		if (!Target->GetComponentsBoundingBox().Intersect(CurrNode->Value->GetComponentsBoundingBox()))
 		{
 			return false;
 		}
@@ -135,41 +134,31 @@ const AActor* AAVVMBeaconClusterActor::GetClosestClusterElement(const AActor* Ot
 		// a cluster element in favor of another.
 		// To address this problem, the child node whose distance from player is smaller than the one between the inspected player, and the evaluated Root will be compared against the dot product
 		// to confirm that the player is either moving toward, or away from the cluster element.
-		if ((CurrNode->Lhs != nullptr) && CurrNode->Lhs->Value.IsValid())
+		if ((CurrNode->Lhs != nullptr) && CurrNode->Lhs->Value.IsValid() && Target->GetComponentsBoundingBox().Intersect(CurrNode->Lhs->Value->GetComponentsBoundingBox()))
 		{
-			const double Lhs_SquaredRadius = CurrNode->Lhs->Value->GetSimpleCollisionRadius() * CurrNode->Lhs->Value->GetSimpleCollisionRadius();
-			const double Lhs_SquaredDist = FVector::DistSquared(Target->GetActorLocation(), CurrNode->Lhs->Value->GetActorLocation());
-			if (Lhs_SquaredDist <= Lhs_SquaredRadius)
-			{
-				const float DotProduct = Target->GetDotProductTo(CurrNode->Lhs->Value.Get());
-				return ((DotProduct < 0.f) && (DotProduct != -2.f)); // looking away
-			}
+			const float DotProduct = Target->GetDotProductTo(CurrNode->Lhs->Value.Get());
+			return ((DotProduct < 0.f) && (DotProduct != -2.f)); // looking away
 		}
 
-		if ((CurrNode->Rhs != nullptr) && CurrNode->Rhs->Value.IsValid())
+		if ((CurrNode->Rhs != nullptr) && CurrNode->Rhs->Value.IsValid() && Target->GetComponentsBoundingBox().Intersect(CurrNode->Rhs->Value->GetComponentsBoundingBox()))
 		{
-			const double Rhs_SquaredRadius = CurrNode->Rhs->Value->GetSimpleCollisionRadius() * CurrNode->Rhs->Value->GetSimpleCollisionRadius();
-			const double Rhs_SquaredDist = FVector::DistSquared(Target->GetActorLocation(), CurrNode->Rhs->Value->GetActorLocation());
-			if (Rhs_SquaredDist <= Rhs_SquaredRadius)
-			{
-				const float DotProduct = Target->GetDotProductTo(CurrNode->Rhs->Value.Get());
-				return ((DotProduct < 0.f) && (DotProduct != -2.f)); // looking away
-			}
+			const float DotProduct = Target->GetDotProductTo(CurrNode->Rhs->Value.Get());
+			return ((DotProduct < 0.f) && (DotProduct != -2.f)); // looking away
 		}
 
 		return true;
 	};
 
-	const double NewElement_SquaredMag = OtherActor->GetActorLocation().SquaredLength();
-	const auto IsElementLessThan = [Target = TWeakObjectPtr(OtherActor), NewElement_SquaredMag](const TWeakObjectPtr<const AActor>& OtherClusterElement)
+	const double InstigatorDistSquared = FVector::DistSquared(NewInstigator->GetActorLocation(), OtherActor->GetActorLocation());
+	const auto IsElementLessThan = [Target = TWeakObjectPtr(OtherActor), InstigatorDistSquared](const TWeakObjectPtr<const AActor>& OtherClusterElement)
 	{
 		if (!OtherClusterElement.IsValid() || !Target.IsValid())
 		{
 			return false;
 		}
 
-		const double SquaredMag = OtherClusterElement->GetActorLocation().SquaredLength();
-		if (NewElement_SquaredMag < SquaredMag)
+		const double ClusterElementDistSquared = FVector::DistSquared(Target->GetActorLocation(), OtherClusterElement->GetActorLocation());
+		if (ClusterElementDistSquared > InstigatorDistSquared)
 		{
 			return true;
 		}
@@ -186,7 +175,7 @@ const AActor* AAVVMBeaconClusterActor::GetClosestClusterElement(const AActor* Ot
 	}
 	else
 	{
-		return nullptr;
+		return NewInstigator;
 	}
 }
 
@@ -340,13 +329,15 @@ bool FAVVMClusterSystem::PopPartition(const AActor* PartitionActor,
 }
 
 const AActor* FAVVMClusterSystem::GetClosestClusterElement(const FAVVMClusterObjectHandle& Handle,
-                                                              const AActor* OtherActor) const &
+                                                           const AActor* Instigator,
+                                                           const AActor* OtherActor) const &
 {
 	const auto* Beacon = Cast<AAVVMBeaconClusterActor>(Handle.OwnedActor.Get());
-	return ensureAlwaysMsgf(IsValid(Beacon), TEXT("Invalid Beacon referenced.")) ? Beacon->GetClosestClusterElement(OtherActor) : nullptr;
+	return ensureAlwaysMsgf(IsValid(Beacon), TEXT("Invalid Beacon referenced.")) ? Beacon->GetClosestClusterElement(Instigator, OtherActor) : nullptr;
 }
 
-TArray<const AActor*> FAVVMClusterSystem::GetClusterElements(const FAVVMClusterObjectHandle& Handle, const TArray<const AActor*>& IgnoredActors) const &
+TArray<const AActor*> FAVVMClusterSystem::GetClusterElements(const FAVVMClusterObjectHandle& Handle,
+                                                             const TArray<const AActor*>& IgnoredActors) const &
 {
 	const auto* Beacon = Cast<AAVVMBeaconClusterActor>(Handle.OwnedActor.Get());
 	return ensureAlwaysMsgf(IsValid(Beacon), TEXT("Invalid Beacon referenced.")) ? Beacon->GetClusterElements(IgnoredActors) : TArray<const AActor*>{};

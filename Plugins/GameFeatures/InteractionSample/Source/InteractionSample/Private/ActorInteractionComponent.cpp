@@ -315,6 +315,9 @@ void UActorInteractionComponent::OnPrimitiveComponentEndOverlap(AActor* Overlapp
 	if (bResult)
 	{
 		Server_SetPendingKill(Instigator, Target);
+
+		const auto OverlapContext = FOverlapContext{Handle, Instigator, OtherActor};
+		UInteractionManagerSubsystem::Static_RetriggerOverlappingObject(GetWorld(), OverlapContext);
 	}
 }
 

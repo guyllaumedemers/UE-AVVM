@@ -71,6 +71,15 @@ void UInteractionManagerSubsystem::Static_PreventMultipleOverlappingObject(const
 	}
 }
 
+void UInteractionManagerSubsystem::Static_RetriggerOverlappingObject(const UWorld* World, const FOverlapContext& OverlapContext)
+{
+	const auto* Subsystem = UInteractionManagerSubsystem::Get(World);
+	if (IsValid(Subsystem))
+	{
+		Subsystem->RetriggerOverlappingObject(OverlapContext);
+	}
+}
+
 UInteractionManagerSubsystem* UInteractionManagerSubsystem::Get(const UWorld* World)
 {
 	return UWorld::GetSubsystem<UInteractionManagerSubsystem>(World);
@@ -101,19 +110,28 @@ bool UInteractionManagerSubsystem::Unregister(const UActorInteractionComponent* 
 
 bool UInteractionManagerSubsystem::CheckIfClosestOverlappingObject(const FOverlapContext& OverlapContext) const
 {
-	const AActor* SearchResult = ClusterSystem.GetClosestClusterElement(OverlapContext.Handle, OverlapContext.OtherActor.Get());
+	const AActor* SearchResult = ClusterSystem.GetClosestClusterElement(OverlapContext.Handle, OverlapContext.Instigator.Get(), OverlapContext.OtherActor.Get());
 	return IsValid(SearchResult) && (SearchResult == OverlapContext.Instigator);
 }
 
 void UInteractionManagerSubsystem::PreventMultipleOverlappingObject(const FOverlapContext& OverlapContext) const
 {
-	TArray<const AActor*> OutResults = ClusterSystem.GetClusterElements(OverlapContext.Handle, {OverlapContext.OtherActor.Get()});
+	TArray<const AActor*> OutResults = ClusterSystem.GetClusterElements(OverlapContext.Handle, {OverlapContext.Instigator.Get()});
 	for (const auto* OtherActor : OutResults)
 	{
 		auto* NonConst = const_cast<AActor*>(OtherActor);
-		if (IsValid(OtherActor))
+		if (IsValid(NonConst))
 		{
 			NonConst->OnActorEndOverlap.Broadcast(NonConst, const_cast<AActor*>(OverlapContext.OtherActor.Get()));
 		}
+	}
+}
+
+void UInteractionManagerSubsystem::RetriggerOverlappingObject(const FOverlapContext& OverlapContext) const
+{
+	auto* SearchResult = const_cast<AActor*>(ClusterSystem.GetClosestClusterElement(OverlapContext.Handle, OverlapContext.Instigator.Get(), OverlapContext.OtherActor.Get()));
+	if (IsValid(SearchResult) && (SearchResult != OverlapContext.Instigator))
+	{
+		SearchResult->OnActorBeginOverlap.Broadcast(SearchResult, const_cast<AActor*>(OverlapContext.OtherActor.Get()));
 	}
 }
