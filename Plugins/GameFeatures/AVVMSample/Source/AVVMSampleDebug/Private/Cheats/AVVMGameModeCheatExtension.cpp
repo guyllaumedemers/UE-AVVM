@@ -49,7 +49,11 @@ void UAVVMGameModeCheatExtension::RemovedFromCheatManager_Implementation()
 
 void UAVVMGameModeCheatExtension::ForceMatchEnd()
 {
-	CVarGameModeForceMatchEnding->Set(true);
+	auto* GameMode = Cast<AAVVMGameMode>(UGameplayStatics::GetGameMode(this));
+	if (IsValid(GameMode))
+	{
+		GameMode->SetCVarValue_ForceMatchEnding(true);
+	}
 }
 
 void UAVVMGameModeCheatExtension::Draw()

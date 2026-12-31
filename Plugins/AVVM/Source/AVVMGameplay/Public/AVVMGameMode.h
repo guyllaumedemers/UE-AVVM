@@ -34,14 +34,6 @@ DECLARE_MULTICAST_DELEGATE_TwoParams(FOnPlayerReadyForUnregistrationDelegate, co
 DECLARE_MULTICAST_DELEGATE_TwoParams(FOnPlayerReadyForRegistrationDelegate, const FUniqueNetId& NewPlayerId, const APlayerState* NewPlayerState);
 
 /**
- *	@gdemers a CVar for forcing match ending.
- */
-static TAutoConsoleVariable<bool> CVarGameModeForceMatchEnding(TEXT("AVVM.GameMode.ForceMatchEnding"),
-                                                               false,
-                                                               TEXT("Force the GameMode ending by bypassing normal game loop."),
-                                                               ECVF_Cheat);
-
-/**
  *	Class description:
  *
  *	FAVVMGameModeRuleTagAggregator is a context struct that aggregate Rule tags relevant to AGameMode execution.
@@ -104,6 +96,7 @@ public:
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
+	void SetCVarValue_ForceMatchEnding(const bool NewValue) const;
 	bool GetCVarValue_ForceMatchEnding() const;
 
 	FOnPlayerReadyForUnregistrationDelegate& GetOnPlayerReadyForUnregistration();

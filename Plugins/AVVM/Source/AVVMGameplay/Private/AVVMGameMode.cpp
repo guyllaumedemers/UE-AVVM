@@ -41,6 +41,14 @@
 #include "Rules/AVVMPostMatchEndingRule.h"
 #include "Rules/AVVMSpawnPointRule.h"
 
+/**
+ *	@gdemers a CVar for forcing match ending.
+ */
+static TAutoConsoleVariable<bool> CVarGameModeForceMatchEnding(TEXT("AVVM.GameMode.ForceMatchEnding"),
+                                                               false,
+                                                               TEXT("Force the GameMode ending by bypassing normal game loop."),
+                                                               ECVF_Cheat);
+
 AAVVMGameMode::AAVVMGameMode(const FObjectInitializer& ObjectInitializer)
 	: Super(ObjectInitializer)
 {
@@ -77,6 +85,13 @@ void AAVVMGameMode::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	{
 		World->GameStateSetEvent.RemoveAll(this);
 	}
+}
+
+void AAVVMGameMode::SetCVarValue_ForceMatchEnding(const bool NewValue) const
+{
+#if UE_WITH_CHEAT_MANAGER
+	CVarGameModeForceMatchEnding->Set(NewValue);
+#endif
 }
 
 bool AAVVMGameMode::GetCVarValue_ForceMatchEnding() const
