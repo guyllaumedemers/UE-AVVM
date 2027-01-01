@@ -159,14 +159,12 @@ void UItemObject::ModifyRuntimeStackCount(const int32 NewStackCount, const bool 
 		return;
 	}
 
-	// @gdemers check if we are meeting design conditions for destroying this item from inventory.
-	static const auto DestroyConditions = FGameplayTagContainer(TAG_INVENTORYSAMPLE_ITEM_BEHAVIOUR_DESTROY_WHEN_EMPTY);
-	const bool bShouldDestroyOnEmptyStack = DoesBehaviourHasPartialMatch(DestroyConditions);
-
 	// @gdemers invalidate any actions we could be executing while pending to destroy, or while the stack is empty.
 	const FGameplayTagContainer& BlockingTags = UInventorySettings::GetBlockingTagsWhenEmpty();
 	ModifyRuntimeState(BlockingTags, {});
-
+	
+	// @gdemers check if we are meeting design conditions for destroying this item from inventory.
+	const bool bShouldDestroyOnEmptyStack = DoesBehaviourHasPartialMatch(FGameplayTagContainer{TAG_INVENTORYSAMPLE_ITEM_BEHAVIOUR_DESTROY_WHEN_EMPTY});
 	if (bShouldDestroyOnEmptyStack)
 	{
 		const UWorld* World = GetWorld();
@@ -257,10 +255,10 @@ bool UItemObject::CanStack(const UItemObject* Src) const
 	{
 		return false;
 	}
-
-	static const auto StackableTagContainer = FGameplayTagContainer(TAG_INVENTORYSAMPLE_ITEM_BEHAVIOUR_CAN_STACK);
-	const bool bDoesItemStack = DoesBehaviourHasPartialMatch(StackableTagContainer);
-	return bDoesItemStack;
+	else
+	{
+		return DoesBehaviourHasPartialMatch(FGameplayTagContainer{TAG_INVENTORYSAMPLE_ITEM_BEHAVIOUR_CAN_STACK});
+	}
 }
 
 bool UItemObject::Stack(UItemObject* Src)
@@ -278,9 +276,7 @@ bool UItemObject::Stack(UItemObject* Src)
 	// 'this' UItemObject reference.
 	Src->ModifyRuntimeStackCount((TotalStackCount - ClampedStackCount)/*handle left-over*/);
 	ModifyRuntimeStackCount(ClampedStackCount);
-
-	const bool bDoesStackOverflow = (TotalStackCount > ClampedStackCount);
-	return bDoesStackOverflow;
+	return (TotalStackCount > ClampedStackCount);
 }
 
 const FGameplayTag& UItemObject::GetRuntimeItemSlotTag() const
@@ -327,7 +323,7 @@ int32 UItemObject::GetMaxStackCount() const
 		return INDEX_NONE;
 	}
 
-	const bool bIsStorage = DoesTypeHasPartialMatch(FGameplayTagContainer(TAG_INVENTORYSAMPLE_ITEM_TYPE_STORAGE));
+	const bool bIsStorage = DoesTypeHasPartialMatch(FGameplayTagContainer{TAG_INVENTORYSAMPLE_ITEM_TYPE_STORAGE});
 	if (bIsStorage)
 	{
 		constexpr int32 MaxStorageCapacityBounds = UAVVMOnlineEncodingUtils::GetRangeAsBitMask(GET_STORAGE_POSITION_BIT_RANGE);
@@ -335,8 +331,7 @@ int32 UItemObject::GetMaxStackCount() const
 		return FMath::Clamp(MaxStackCount, 0, MaxStorageCapacityBounds);
 	}
 
-	static const auto StackableTagContainer = FGameplayTagContainer(TAG_INVENTORYSAMPLE_ITEM_BEHAVIOUR_CAN_STACK);
-	const bool bDoesStack = DoesBehaviourHasPartialMatch(StackableTagContainer);
+	const bool bDoesStack = DoesBehaviourHasPartialMatch(FGameplayTagContainer{TAG_INVENTORYSAMPLE_ITEM_BEHAVIOUR_CAN_STACK});
 	if (!bDoesStack)
 	{
 		constexpr int32 One = 1;
@@ -668,12 +663,6 @@ int32 UItemObjectUtils::FilterItem(const UItemObject* ItemObject)
 	}
 }
 
-int32 UItemObjectUtils::FilterStoragePosition(const int32 EncodedBits)
-{
-	const int32 NonShiftedStoragePosition = UAVVMOnlineEncodingUtils::FilterInt32(EncodedBits, GET_STORAGE_POSITION_BIT_RANGE, GET_STORAGE_POSITION_RSHIFT);
-	return NonShiftedStoragePosition;
-}
-
 void UItemObjectUtils::RuntimeDestroy(UItemObject* PendingDestroyItemObject)
 {
 	if (!IsValid(PendingDestroyItemObject))
@@ -824,14 +813,14 @@ bool UItemObjectUtils::GetFreeStorageFromPosition(const FStorageContextArgs& Par
 	}
 
 	int32 StorageBounds = StorageMaxCapacity;
-	int32 SearchIndex = FMath::Clamp(Params.StartPosition, 0, StorageMaxCapacity);
+	int32 SearchIndex = FMath::Clamp(Params.StartPosition, 1/*UAVVMOnlineEncodingUtils expect lower bound at 1*/, StorageMaxCapacity);
 
 	while ((SearchIndex < StorageBounds) && !!Temp[SearchIndex])
 	{
 		SearchIndex = ((SearchIndex + 1) % StorageMaxCapacity);
 		if (false == !!SearchIndex)
 		{
-			StorageBounds = FMath::Clamp(Params.StartPosition, 0, StorageMaxCapacity);
+			StorageBounds = FMath::Clamp(Params.StartPosition, 1/*same here*/, StorageMaxCapacity);
 		}
 	}
 
@@ -945,8 +934,7 @@ int32 UItemObjectUtils::GetItemStartupStackCount(const UItemObject* UnInitialize
 		return INDEX_NONE;
 	}
 
-	static const auto StackableTagContainer = FGameplayTagContainer(TAG_INVENTORYSAMPLE_ITEM_BEHAVIOUR_CAN_STACK);
-	const bool bDoesItemStack = UnInitializedItemObject->DoesBehaviourHasPartialMatch(StackableTagContainer);
+	const bool bDoesItemStack = UnInitializedItemObject->DoesBehaviourHasPartialMatch(FGameplayTagContainer{TAG_INVENTORYSAMPLE_ITEM_BEHAVIOUR_CAN_STACK});
 	if (!bDoesItemStack)
 	{
 		static constexpr int32 One = 1;
@@ -1037,14 +1025,9 @@ AActor* UItemObjectUtils::SpawnWorldItemActor(const UWorld* World, UItemObject* 
 	return Out;
 }
 
-void UItemObjectUtils::DestroyWorldItemActor(const UItemObject* SrcItem)
+void UItemObjectUtils::DestroyWorldItemActor(AActor* SrcOuter)
 {
-	if (!IsValid(SrcItem))
-	{
-		return;
-	}
-
-	auto* OwningOuter = SrcItem->GetTypedOuter<APickupActor>();
+	auto* OwningOuter = Cast<APickupActor>(SrcOuter);
 	if (IsValid(OwningOuter))
 	{
 		// @gdemers invalidate our Pickup Actor to prevent collision during pooling, if supported.

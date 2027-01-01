@@ -730,7 +730,7 @@ void UActorInventoryComponent::TrySpawnEquipItem(const AActor* Outer)
 	NewItem->ModifyRuntimeState(FGameplayTagContainer{TAG_INVENTORYSAMPLE_ITEM_STATE_EQUIPPED}, {});
 
 	// @gdemers we want to prevent spawning item actors that don't require visual representation.
-	FGameplayTagContainer ActorSpawnConditions;
+	FGameplayTagContainer ActorSpawnConditions{};
 	ActorSpawnConditions.AddTag(TAG_INVENTORYSAMPLE_ITEM_VISIBILITY_ONLY_WHEN_ACTIVE);
 	ActorSpawnConditions.AddTag(TAG_INVENTORYSAMPLE_ITEM_VISIBILITY_ALWAYS_VISIBLE);
 	
@@ -961,6 +961,10 @@ void UActorInventoryComponent::OnPickup(UItemObject* ItemObject)
 	constexpr int32 StorageIdBounds = UAVVMOnlineEncodingUtils::GetRangeAsBitMask(GET_STORAGE_VIRTUAL_GLOBAL_ID_BIT_RANGE);
 	bool bDoesStackOverflow = false;
 
+	// @gdemers we need to cache our original outer before updating the outer chain so we can destroy
+	// the pickup actor owning the item.
+	auto* SrcOuter = ItemObject->GetTypedOuter<AActor>();
+	
 	// @gdemers an entry already exist for us to support stacking.
 	if ((SearchResult != nullptr) && IsValid(*SearchResult))
 	{
@@ -969,7 +973,18 @@ void UActorInventoryComponent::OnPickup(UItemObject* ItemObject)
 	}
 	else
 	{
-		FStorageQualifierContextArgs Params;
+		// @gdemers we need to update the replication list of the owning outer to prevent duplicated replication
+		// before changing the ownership chain
+		if (IsValid(SrcOuter))
+		{
+			SrcOuter->RemoveReplicatedSubObject(ItemObject);
+		}
+
+		// @gdemers before being able to qualify storage, we need to handle ownership transfer as
+		// the UItemObject manipulated component access via GetTypedOuter.
+		ItemObject->Rename(nullptr, this);
+
+		FStorageQualifierContextArgs Params{};
 		Params.PrivateItemIds = PrivateItemIds;
 		Params.StoragePositionBounds = StoragePositionBounds;
 		Params.StorageIdBounds = StorageIdBounds;
@@ -994,8 +1009,6 @@ void UActorInventoryComponent::OnPickup(UItemObject* ItemObject)
 		int32 TargetStoragePosition = (*SearchResult)->GetRuntimeStoragePosition();
 		int32 TargetStorageId = (*SearchResult)->GetRuntimeStorageId();
 
-		// @gdemers check if there is still unique entries available within our bounds.
-		static const auto StorageFullTags = FGameplayTagContainer(TAG_INVENTORYSAMPLE_STORAGE_STATE_FULL);
 		// @gdemers add new entry in inventory with remaining stack count.
 		// Note : UItemObject::Stack already handled updating the internal count for the existing slot but the remainder
 		// held by the UItemObject may be greater than a new entry, so we need to split accordingly.
@@ -1003,7 +1016,7 @@ void UActorInventoryComponent::OnPickup(UItemObject* ItemObject)
 		const int32 NumSplits = UItemObjectUtils::GetNumSplits(ItemObject);
 		for (int32 i = 0; i < NumSplits; ++i)
 		{
-			bHasAvailableEntries = !HasPartialMatch(StorageFullTags);
+			bHasAvailableEntries = !HasPartialMatch(FGameplayTagContainer{TAG_INVENTORYSAMPLE_STORAGE_STATE_FULL});
 			if (!bHasAvailableEntries)
 			{
 				break;
@@ -1012,7 +1025,7 @@ void UActorInventoryComponent::OnPickup(UItemObject* ItemObject)
 			UItemObject* NewItemObjectEntry = UItemObjectUtils::SplitObject(this, ItemObject);
 			if (IsValid(NewItemObjectEntry))
 			{
-				FStorageQualifierContextArgs Params;
+				FStorageQualifierContextArgs Params{};
 				Params.PrivateItemIds = PrivateItemIds;
 				Params.StoragePositionBounds = StoragePositionBounds;
 				Params.StorageIdBounds = StorageIdBounds;
@@ -1061,10 +1074,7 @@ void UActorInventoryComponent::OnPickup(UItemObject* ItemObject)
 	}
 
 	// @gdemers destroy our owning interaction actor.
-	UItemObjectUtils::DestroyWorldItemActor(ItemObject);
-
-	// @gdemers reparent our item outer chain since we have destroyed our Pickup actor through our previous outer chain.
-	ItemObject->Rename(nullptr, this);
+	UItemObjectUtils::DestroyWorldItemActor(SrcOuter);
 }
 
 void UActorInventoryComponent::OnSwap(UItemObject* SrcItemObject,
@@ -1273,14 +1283,13 @@ void UActorInventoryComponent::CheckBounds()
 		}
 	}
 
-	static const auto StorageFullTags = FGameplayTagContainer(TAG_INVENTORYSAMPLE_STORAGE_STATE_FULL);
 	if (bHasStorageReachMaxCapacity)
 	{
-		ModifyRuntimeState(StorageFullTags, {});
+		ModifyRuntimeState(FGameplayTagContainer{TAG_INVENTORYSAMPLE_STORAGE_STATE_FULL}, {});
 	}
 	else
 	{
-		ModifyRuntimeState({}, StorageFullTags);
+		ModifyRuntimeState({}, FGameplayTagContainer{TAG_INVENTORYSAMPLE_STORAGE_STATE_FULL});
 	}
 }
 
@@ -1322,8 +1331,7 @@ void UActorInventoryComponent::OnOuterTagChanged(const FGameplayTagContainer& Ne
 		return;
 	}
 
-	static const auto DroppableTagContainer = FGameplayTagContainer(TAG_INVENTORYSAMPLE_ITEM_BEHAVIOUR_CAN_BE_DROPPED);
-	const TArray<UItemObject*> PendingDropItems = Items.FilterByPredicate([Compare = DroppableTagContainer](const UItemObject* Item)
+	const TArray<UItemObject*> PendingDropItems = Items.FilterByPredicate([Compare = FGameplayTagContainer{TAG_INVENTORYSAMPLE_ITEM_BEHAVIOUR_CAN_BE_DROPPED}](const UItemObject* Item)
 	{
 		return IsValid(Item) && Item->DoesBehaviourHasPartialMatch(Compare);
 	});
@@ -1340,11 +1348,11 @@ bool UActorInventoryUtils::CheckWeightOverflow(const UActorInventoryComponent* I
 {
 	if (!IsValid(InventoryComponent) || !IsValid(NewItemObject))
 	{
-		return false;
+		return true;
 	}
 
 	// TODO @gdemers retrieve ASC current Weight, and MaxWeight.
 	// also retrieve the ItemActor weight, and compare to ensure we dont overflow.
 	const auto* ASC = UAVVMAbilityUtils::GetAbilitySystemComponent(InventoryComponent->GetTypedOuter<AActor>());
-	return true;
+	return false;
 }

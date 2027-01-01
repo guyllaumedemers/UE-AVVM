@@ -632,7 +632,7 @@ int32 UInventoryUtils::GetItemPrivateIdUsingStoragePosition(const FString& NewPa
 
 	const int32* SearchResult = FilteredSet.FindByPredicate([SearchStorage = ItemStoragePosition](const int32 Value)
 	{
-		const int32 OutValue = UItemObjectUtils::FilterStoragePosition(Value);
+		const int32 OutValue = UAVVMOnlineEncodingUtils::FilterInt32(Value, GET_STORAGE_POSITION_BIT_RANGE, GET_STORAGE_POSITION_RSHIFT);
 		return (false == (OutValue ^ SearchStorage))/*if both bits are identical, return 0.*/;
 	});
 

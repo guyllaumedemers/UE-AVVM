@@ -19,14 +19,19 @@
 //SOFTWARE.
 #include "PickupActor.h"
 
+#include "ActorInventoryComponent.h"
 #include "AVVMGameplayUtils.h"
 #include "AVVMLogger.h"
+#include "InventoryProvider.h"
 #include "InventorySampleModule.h"
 #include "InventorySettings.h"
 #include "ItemObject.h"
+#include "Data/AVVMHandshakePayload.h"
 #include "Data/ItemDefinitionDataAsset.h"
 #include "Engine/AssetManager.h"
 #include "Engine/StreamableManager.h"
+#include "GameFramework/Pawn.h"
+#include "GameFramework/PlayerState.h"
 #include "Net/UnrealNetwork.h"
 #include "Net/Core/PushModel/PushModel.h"
 #include "Resources/AVVMResourceManagerComponent.h"
@@ -42,6 +47,7 @@ APickupActor::APickupActor(const FObjectInitializer& ObjectInitializer)
 	PrimaryActorTick.bAllowTickOnDedicatedServer = false;
 	SetReplicateMovement(true);
 	bReplicates = true;
+	bReplicateUsingRegisteredSubObjectList = true;
 }
 
 void APickupActor::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
@@ -63,6 +69,24 @@ void APickupActor::BeginPlay()
 void APickupActor::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
 	Super::EndPlay(EndPlayReason);
+}
+
+void APickupActor::Destroyed()
+{
+	Super::Destroyed();
+
+	TArray<AActor*> AttachedActors{};
+	GetAttachedActors(AttachedActors);
+
+	// @gdmers destroying an actor doesnt destroy child attachment, it only detachs them
+	// from the destroyed actor. We need to enforce destroying all child here!
+	for (auto Iterator = AttachedActors.CreateIterator(); Iterator; ++Iterator)
+	{
+		if (IsValid(*Iterator))
+		{
+			(*Iterator)->Destroy();
+		}
+	}
 }
 
 void APickupActor::SetupItemObjects(const TArray<UObject*>& ItemDefinitionAssets)
@@ -130,11 +154,17 @@ void APickupActor::SetupItemActors(const TArray<UObject*>& ActorDefinitionAssets
 
 void APickupActor::Setup(UItemObject* NewItemObject)
 {
+	if (IsValid(ItemObject))
+	{
+		RemoveReplicatedSubObject(ItemObject);
+	}
+
 	if (IsValid(NewItemObject))
 	{
 		// @gdemers reparent our item outer chain to 'this' actor so we can handle
 		// the actor destruction case using it.
 		NewItemObject->Rename(nullptr, this);
+		AddReplicatedSubObject(NewItemObject);
 	}
 
 	MARK_PROPERTY_DIRTY_FROM_NAME(APickupActor, ItemObject, this);
@@ -198,5 +228,26 @@ void APickupActor::OnItemActorClassRetrieved(const UClass* NewActorClass,
 	{
 		ItemActor->FinishSpawning(FTransform::Identity);
 		ItemActor->AttachToActor(this, FAttachmentTransformRules::SnapToTargetIncludingScale);
+	}
+}
+
+void APickupActor::OnItemPickedUp(const FInstancedStruct& HandshakePayload) const
+{
+	const auto* Payload = HandshakePayload.GetPtr<FAVVMHandshakePayload>();
+	if (!ensureAlwaysMsgf(Payload != nullptr, TEXT("Failed to cast to proper payload type.")))
+	{
+		return;
+	}
+
+	const auto* PlayerState = Cast<APlayerState>(Payload->Target);
+	if (!ensureAlwaysMsgf(IsValid(PlayerState), TEXT("Failed to cast to player state.")))
+	{
+		return;
+	}
+
+	auto* InventoryComponent = IInventoryProvider::Execute_GetInventoryComponent(PlayerState->GetPawn());
+	if (ensureAlwaysMsgf(IsValid(InventoryComponent), TEXT("Failed to retrieve valid inventory component.")))
+	{
+		InventoryComponent->Pickup(ItemObject);
 	}
 }

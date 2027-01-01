@@ -28,6 +28,7 @@
 
 #include "PickupActor.generated.h"
 
+struct FInstancedStruct;
 struct FStreamableHandle;
 class UAVVMResourceManagerComponent;
 class UItemObject;
@@ -50,6 +51,7 @@ public:
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+	virtual void Destroyed() override;
 	void SetupItemObjects(const TArray<UObject*>& ItemDefinitionAssets);
 	void SetupItemActors(const TArray<UObject*>& ActorDefinitionAssets);
 	void Setup(UItemObject* NewItemObject);
@@ -68,6 +70,9 @@ protected:
 	void OnItemActorClassRetrieved(const UClass* NewActorClass,
 	                               const FSoftObjectPath& NewActorAttributeSetSoftObjectPath,
 	                               UItemObject* NewItemObject);
+
+	UFUNCTION(BlueprintCallable)
+	void OnItemPickedUp(const FInstancedStruct& HandshakePayload) const;
 	
 	UPROPERTY(Transient, VisibleAnywhere, BlueprintReadOnly)
 	TObjectPtr<UAVVMResourceManagerComponent> ResourceManagerComponent{nullptr};

@@ -306,9 +306,12 @@ void UNonReplicatedLoadoutObject::RemoveOldItems(const TArray<UItemObject*>& New
 
 void UNonReplicatedLoadoutObject::ModifyLoadout(const TArray<UItemObject*>& NewItemObjects)
 {
-	FGameplayTagContainer Requirements;
-	Requirements.AddTag(TAG_INVENTORYSAMPLE_ITEM_STATE_PENDING_SPAWN);
-	Requirements.AddTag(TAG_INVENTORYSAMPLE_ITEM_STATE_INSTANCED);
+	FGameplayTagContainer SpawnRequirements{};
+	SpawnRequirements.AddTag(TAG_INVENTORYSAMPLE_ITEM_STATE_PENDING_SPAWN);
+	SpawnRequirements.AddTag(TAG_INVENTORYSAMPLE_ITEM_STATE_INSTANCED);
+	
+	FGameplayTagContainer PickupRequirements{};
+	PickupRequirements.AddTag(TAG_INVENTORYSAMPLE_ITEM_BEHAVIOUR_PICKUP_INTO_ACTIVE_SLOT);
 
 	for (UItemObject* NewItemObject : NewItemObjects)
 	{
@@ -316,7 +319,7 @@ void UNonReplicatedLoadoutObject::ModifyLoadout(const TArray<UItemObject*>& NewI
 		// other items in our inventory are not participating in this system behaviour.
 		// Note : Holstered items are still instanced. to prevent visual problem, item spawned in world that support quick swap
 		// should only be hidden/shown based on their active state.
-		if (!IsValid(NewItemObject) || !NewItemObject->DoesRuntimeStateHasPartialMatch(Requirements))
+		if (!IsValid(NewItemObject) || !NewItemObject->DoesRuntimeStateHasPartialMatch(SpawnRequirements) || !NewItemObject->DoesBehaviourHasPartialMatch(PickupRequirements))
 		{
 			continue;
 		}

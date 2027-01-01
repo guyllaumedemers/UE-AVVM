@@ -447,9 +447,6 @@ public:
 	
 	UFUNCTION(BlueprintCallable)
 	static int32 FilterItem(const UItemObject* ItemObject);
-	
-	UFUNCTION(BlueprintCallable)
-	static int32 FilterStoragePosition(const int32 EncodedBits);
 
 	UFUNCTION(BlueprintCallable)
 	static void RuntimeDestroy(UItemObject* PendingDestroyItemObject);
@@ -497,7 +494,7 @@ public:
 	static AActor* SpawnWorldItemActor(const UWorld* World, UItemObject* SrcItem);
 
 	UFUNCTION(BlueprintCallable)
-	static void DestroyWorldItemActor(const UItemObject* SrcItem);
+	static void DestroyWorldItemActor(AActor* SrcOuter);
 	
 	UFUNCTION(BlueprintCallable)
 	static bool IsStorage(const int32 EncodedBits);

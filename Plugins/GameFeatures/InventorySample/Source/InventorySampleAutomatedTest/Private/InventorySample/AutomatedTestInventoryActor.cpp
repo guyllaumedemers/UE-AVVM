@@ -335,7 +335,7 @@ bool AAutomatedTestInventoryActor::RunTest_ItemStacking() const
 		{
 			// @gdemers item types share the same ItemId, as such, our only way of differentiating is through storage position.
 			const int32 PrivateItemId = UItemObjectUtils::GetPrivateItemId(SingleSplit);
-			const int32 StoragePosition = UItemObjectUtils::FilterStoragePosition(PrivateItemId);
+			const int32 StoragePosition = UAVVMOnlineEncodingUtils::FilterInt32(PrivateItemId, GET_STORAGE_POSITION_BIT_RANGE, GET_STORAGE_POSITION_RSHIFT);
 
 			const int32 SearchResult_PrivateItemId = UInventoryUtils::GetItemPrivateIdUsingStoragePosition(OutInventoryProviders, {}, StoragePosition);
 			const int32 NewItemStackCount = UAVVMOnlineEncodingUtils::DecodeInt32(SearchResult_PrivateItemId, GET_ELEMENT_STACK_COUNT_BIT_RANGE, GET_ELEMENT_STACK_COUNT_RSHIFT);

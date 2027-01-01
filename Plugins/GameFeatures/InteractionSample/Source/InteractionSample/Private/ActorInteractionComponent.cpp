@@ -122,16 +122,29 @@ void UActorInteractionComponent::EndPlay(const EEndPlayReason::Type EndPlayReaso
 	                *GetNameSafe(UActorInteractionComponent::StaticClass()));
 
 	OwningOuter.Reset();
+}
+
+void UActorInteractionComponent::DestroyComponent(bool bPromoteChildren)
+{
+	ON_SCOPE_EXIT
+	{
+		Super::DestroyComponent(bPromoteChildren);
+	};
 
 #if WITH_SERVER_CODE
-	if (!Outer->HasAuthority())
+	auto* Outer = OwningOuter.Get();
+	if (!ensureAlwaysMsgf(IsValid(Outer), TEXT("Invalid Outer!")) || !Outer->HasAuthority())
 	{
 		return;
 	}
 
-	UInteractionManagerSubsystem::Static_Unregister(GetWorld(), this, Handle);
-	Outer->OnActorBeginOverlap.RemoveAll(this);
-	Outer->OnActorEndOverlap.RemoveAll(this);
+	// @gdemers we need to invalidate any running interaction so we properly remove the GE
+	// from the target interacting with us when we are destroyed.
+	for (auto Iterator = Records.InteractionObjects.CreateIterator(); Iterator; ++Iterator)
+	{
+		Iterator->SetPendingKill();
+		HandlePendingKillRecord(*Iterator);
+	}
 #endif
 }
 
